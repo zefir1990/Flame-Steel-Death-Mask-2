@@ -62,6 +62,7 @@ export class Terminal {
         this.attributesPollInterval = null;
         this.privateUuidForAttributes = null;
         this.mapReconstructionTimeout = null;
+        this.startTime = performance.now() * 0.001;
 
         this.connect();
     }
@@ -845,13 +846,12 @@ export class Terminal {
         const sceneController = this.context.sceneController;
         if (!sceneController.instancedMeshes) return;
 
-        const time = performance.now() * 0.001; // Convert to seconds
-        const baseIntensity = 0.3;
-        const amplitude = 0.4;
+        const time = (performance.now() * 0.001) - this.startTime; // Relative time
         const frequency = 1.5;
 
-        // Pulsing sine wave for neon effect
-        const intensity = baseIntensity + amplitude * Math.sin(time * frequency);
+        // Pulsing sine wave for neon effect, starting from 0 (original texture)
+        // Peaks at 0.2 (20% intensity)
+        const intensity = (1.0 - Math.cos(time * frequency)) * 0.1;
 
         if (Names.Ceiling in sceneController.instancedMeshes) {
             sceneController.setLightIntensity(Names.Ceiling, intensity);
