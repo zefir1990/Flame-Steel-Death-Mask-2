@@ -368,12 +368,12 @@ export class SceneController {
         }
         if (args.environmentOnly == false) {
             const urls = [
-                `${Paths.assetsDirectory}/${Paths.skyboxLeftTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
-                `${Paths.assetsDirectory}/${Paths.skyboxRightTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
-                `${Paths.assetsDirectory}/${Paths.skyboxTopTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
-                `${Paths.assetsDirectory}/${Paths.skyboxBottomTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
-                `${Paths.assetsDirectory}/${Paths.skyboxBackTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
-                `${Paths.assetsDirectory}/${Paths.skyboxFrontTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`
+                `${Paths.baseUrl}${Paths.assetsDirectory}${Paths.skyboxLeftTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
+                `${Paths.baseUrl}${Paths.assetsDirectory}${Paths.skyboxRightTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
+                `${Paths.baseUrl}${Paths.assetsDirectory}${Paths.skyboxTopTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
+                `${Paths.baseUrl}${Paths.assetsDirectory}${Paths.skyboxBottomTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
+                `${Paths.baseUrl}${Paths.assetsDirectory}${Paths.skyboxBackTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`,
+                `${Paths.baseUrl}${Paths.assetsDirectory}${Paths.skyboxFrontTexturePath(args.name)}${Paths.textureSuffix}${Paths.textureExtension}`
             ];
             const textureCube = new THREE.CubeTextureLoader().load(urls);
             this.scene.background = textureCube;
@@ -381,7 +381,7 @@ export class SceneController {
         const pmremGenerator = this.pmremGenerator;
         new RGBELoader()
             .setDataType(THREE.HalfFloatType)
-            .setPath("./" + Paths.assetsDirectory + "/")
+            .setPath(Paths.baseUrl + Paths.assetsDirectory)
             .load(Paths.environmentPath(args.name), (texture) => {
                 var environmentMap = pmremGenerator.fromEquirectangular(texture).texture;
                 this.scene.environment = environmentMap;

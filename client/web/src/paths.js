@@ -34,3 +34,9 @@ Paths.skyboxEnvironmentExtension = "hdr";
 Paths.modelSuffix = ".model.";
 Paths.textureSuffix = ".texture.";
 Paths.skyboxEnvironmentSuffix = ".skybox.environment.";
+
+Paths.baseUrl = (function () {
+    const path = window.location.pathname;
+    const base = path.substring(0, path.lastIndexOf('/') + 1);
+    return base;
+})();
