@@ -492,6 +492,7 @@ export class Terminal {
 
                     const modelName = "com.demensdeum.flame-steel-death-mask-2.grid";
                     const environmentPositions = [];
+                    const ceilingPositions = [];
 
                     for (let y = 0; y < grid.length; y++) {
                         const row = grid[y];
@@ -520,11 +521,12 @@ export class Terminal {
                                 }
                             } else if (char === '_') {
                                 environmentPositions.push({ x, y: 0, z: y });
-                                environmentPositions.push({ x, y: 2, z: y });
+                                ceilingPositions.push({ x, y: 2, z: y });
                             }
                         }
                     }
-                    this.context.sceneController.addInstancedModel(modelName, environmentPositions);
+                    this.context.sceneController.addInstancedModel(modelName, modelName, environmentPositions);
+                    this.context.sceneController.addInstancedModel(Names.Ceiling, modelName, ceilingPositions);
 
                     const cameraLightName = "PlayerCameraLight";
                     this.context.sceneController.addPointLight(cameraLightName, { x: 0, y: 0, z: 0 }, 0xd3d3d3, 1.0, 5, 2);
@@ -837,5 +839,22 @@ export class Terminal {
 
     clear() {
         this.outputArea.innerHTML = "";
+    }
+
+    step() {
+        const sceneController = this.context.sceneController;
+        if (!sceneController.instancedMeshes) return;
+
+        const time = performance.now() * 0.001; // Convert to seconds
+        const baseIntensity = 0.3;
+        const amplitude = 0.4;
+        const frequency = 1.5;
+
+        // Pulsing sine wave for neon effect
+        const intensity = baseIntensity + amplitude * Math.sin(time * frequency);
+
+        if (Names.Ceiling in sceneController.instancedMeshes) {
+            sceneController.setLightIntensity(Names.Ceiling, intensity);
+        }
     }
 }

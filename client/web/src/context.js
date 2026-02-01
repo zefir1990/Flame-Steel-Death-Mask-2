@@ -61,6 +61,7 @@ export class Context {
     }
     step() {
         this.state.step();
+        this.terminal.step();
         this.sceneController.step();
     }
 }

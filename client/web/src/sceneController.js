@@ -229,6 +229,26 @@ export class SceneController {
     saveGameSettings() {
         this.gameSettings.save();
     }
+    setLightIntensity(objectName, intensity) {
+        if (objectName in this.instancedMeshes) {
+            const mesh = this.instancedMeshes[objectName];
+            if (mesh.material) {
+                mesh.material.emissiveIntensity = intensity;
+            }
+        }
+        if (objectName in this.objects) {
+            const obj = this.objects[objectName];
+            if (obj.threeObject.material) {
+                obj.threeObject.material.emissiveIntensity = intensity;
+            } else {
+                obj.threeObject.traverse((child) => {
+                    if (child.isMesh && child.material) {
+                        child.material.emissiveIntensity = intensity;
+                    }
+                });
+            }
+        }
+    }
     step() {
         this.stepCounter += 1;
         if (this.gameSettings.frameDelay != 0 && Math.floor(this.stepCounter % this.gameSettings.frameDelay) != 0) {
@@ -617,8 +637,8 @@ export class SceneController {
         sceneObject.threeObject.rotation.z = z;
         sceneObject.changeDate = Utils.timestamp();
     }
-    addInstancedModel(modelName, positions) {
-        if (modelName in this.instancedMeshes) {
+    addInstancedModel(instanceName, modelName, positions) {
+        if (instanceName in this.instancedMeshes) {
             return;
         }
 
@@ -642,7 +662,19 @@ export class SceneController {
             });
 
             if (mesh) {
-                const instancedMesh = new THREE.InstancedMesh(mesh.geometry, mesh.material, count);
+                // Check if this is ceiling (positions with y === 2)
+                const isCeiling = positions.some(pos => pos.y === 2);
+
+                // Clone material to avoid affecting other instances
+                let material = mesh.material.clone();
+
+                // If ceiling, set up emissive properties for neon effect
+                if (isCeiling) {
+                    material.emissive = new THREE.Color(0x00ffff); // Cyan neon color
+                    material.emissiveIntensity = 0.5;
+                }
+
+                const instancedMesh = new THREE.InstancedMesh(mesh.geometry, material, count);
                 instancedMesh.castShadow = self.shadowsEnabled;
                 instancedMesh.receiveShadow = self.shadowsEnabled;
 
@@ -658,9 +690,10 @@ export class SceneController {
                 instancedMesh.instanceMatrix.needsUpdate = true;
                 instancedMesh.computeBoundingSphere();
 
-                self.instancedMeshes[modelName] = instancedMesh;
+                self.instancedMeshes[instanceName] = instancedMesh;
                 self.scene.add(instancedMesh);
-                debugPrint(`Added instanced model: ${modelName} with count: ${count}`);
+
+                debugPrint(`Added instanced model: ${instanceName} (model: ${modelName}) with count: ${count}`);
             } else {
                 debugPrint(`Failed to add instanced model: ${modelName} - no mesh found`);
             }
