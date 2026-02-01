@@ -63,6 +63,7 @@ export class Terminal {
         this.privateUuidForAttributes = null;
         this.mapReconstructionTimeout = null;
         this.startTime = performance.now() * 0.001;
+        this.environmentModelName = null;
 
         this.connect();
     }
@@ -492,8 +493,8 @@ export class Terminal {
                     this.context.sceneController.setFog(0x000000, 1, 40);
 
                     const modelName = "com.demensdeum.flame-steel-death-mask-2.grid";
+                    this.environmentModelName = modelName;
                     const environmentPositions = [];
-                    const ceilingPositions = [];
 
                     for (let y = 0; y < grid.length; y++) {
                         const row = grid[y];
@@ -522,12 +523,11 @@ export class Terminal {
                                 }
                             } else if (char === '_') {
                                 environmentPositions.push({ x, y: 0, z: y });
-                                ceilingPositions.push({ x, y: 2, z: y });
+                                environmentPositions.push({ x, y: 2, z: y });
                             }
                         }
                     }
                     this.context.sceneController.addInstancedModel(modelName, modelName, environmentPositions);
-                    this.context.sceneController.addInstancedModel(Names.Ceiling, modelName, ceilingPositions);
 
                     const cameraLightName = "PlayerCameraLight";
                     this.context.sceneController.addPointLight(cameraLightName, { x: 0, y: 0, z: 0 }, 0xd3d3d3, 1.0, 5, 2);
@@ -847,14 +847,14 @@ export class Terminal {
         if (!sceneController.instancedMeshes) return;
 
         const time = (performance.now() * 0.001) - this.startTime; // Relative time
-        const frequency = 1.5;
+        const frequency = 0.375; // 1.5 / 4 = 0.375 (4x slower)
 
         // Pulsing sine wave for neon effect, starting from 0 (original texture)
         // Peaks at 0.2 (20% intensity)
         const intensity = (1.0 - Math.cos(time * frequency)) * 0.1;
 
-        if (Names.Ceiling in sceneController.instancedMeshes) {
-            sceneController.setLightIntensity(Names.Ceiling, intensity);
+        if (this.environmentModelName && this.environmentModelName in sceneController.instancedMeshes) {
+            sceneController.setLightIntensity(this.environmentModelName, intensity);
         }
     }
 }
