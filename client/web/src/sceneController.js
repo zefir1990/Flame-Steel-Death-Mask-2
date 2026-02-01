@@ -670,7 +670,7 @@ export class SceneController {
 
                 // If ceiling, set up emissive properties for neon effect
                 if (isCeiling) {
-                    material.emissive = new THREE.Color(0x00ffff); // Cyan neon color
+                    material.emissive = new THREE.Color(0xffffff); // White default color
                     material.emissiveIntensity = 0.0;
                 }
 
