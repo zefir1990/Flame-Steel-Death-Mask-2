@@ -490,7 +490,7 @@ export class Terminal {
                     this.context.minimapController.setGrid(grid);
                     this.context.sceneController.removeAllSceneObjectsExceptCamera();
                     this.context.sceneController.addEnvironmentLight(0xffffff, 4.0);
-                    this.context.sceneController.setFog(0x000000, 1, 40);
+                    this.context.sceneController.setFog(0xFFFFFF, 1, 40);
 
                     const modelName = "com.demensdeum.flame-steel-death-mask-2.grid";
                     this.environmentModelName = modelName;
