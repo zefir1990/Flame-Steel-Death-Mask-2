@@ -88,6 +88,7 @@ export class SceneController {
         this.instancedMeshes = {};
         this.pointLights = {};
         this.ambientLight = null;
+        this.currentSkyboxName = null;
     }
     get scale() {
         return this.scaleFactor;
@@ -326,7 +327,6 @@ export class SceneController {
             }
             this.removeObjectWithName(k);
         });
-        this.scene.background = null;
         Object.keys(this.instancedMeshes).forEach((modelName) => {
             const instancedMesh = this.instancedMeshes[modelName];
             this.scene.remove(instancedMesh);
