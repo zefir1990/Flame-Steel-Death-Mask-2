@@ -523,7 +523,9 @@ export class Terminal {
                                 }
                             } else if (char === '_') {
                                 environmentPositions.push({ x, y: 0, z: y });
-                                environmentPositions.push({ x, y: 2, z: y });
+                                if (Math.random() > 0.2) {
+                                    environmentPositions.push({ x, y: 2, z: y });
+                                }
                             }
                         }
                     }
