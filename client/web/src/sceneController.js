@@ -230,6 +230,10 @@ export class SceneController {
     saveGameSettings() {
         this.gameSettings.save();
     }
+    setToneMappingExposure(exposure) {
+        this.renderer.toneMappingExposure = exposure;
+    }
+
     setLightIntensity(objectName, intensity) {
         if (objectName in this.instancedMeshes) {
             const mesh = this.instancedMeshes[objectName];
