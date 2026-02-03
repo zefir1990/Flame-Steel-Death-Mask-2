@@ -24,3 +24,5 @@ com.demensdeum.flame-steel-death-mask-2.teleport.model.glb
 Avatar of Polygons_Oh_My
 Kain Hunter
 https://sketchfab.com/3d-models/sm-teleporter-0a5548319d6e4b88878b0aa7d2322319
+
+Animations most of it from Mixamo

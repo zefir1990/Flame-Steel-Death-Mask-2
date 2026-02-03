@@ -66,11 +66,18 @@ export class EntitiesController {
             0,
             0,
             false,
-            null
+            null,
+            1.0,
+            () => {
+                if (entity.type === "filter") {
+                    this.context.sceneController.objectPlayAnimation(entity.public_uuid, "floating");
+                }
+            }
         );
         this.entities.set(entity.public_uuid, entity);
         console.log(`Added entity ${entity.public_uuid} (${entity.type}) at (${entity.x}, ${entity.y})`);
     }
+
 
     updateEntity(entity) {
         const sceneController = this.context.sceneController;
