@@ -3,6 +3,7 @@ export class SoundPlayer {
         this.volume = volume;
         this.poolSize = poolSize;
         this.audioPools = {};
+        this.loopInstances = {};
     }
     createAudioElement(audioPath) {
         const audio = new Audio(audioPath);
@@ -57,5 +58,37 @@ export class SoundPlayer {
                 audio.currentTime = 0;
             });
         });
+        Object.values(this.loopInstances).forEach((audio) => {
+            audio.pause();
+            audio.currentTime = 0;
+        });
+    }
+
+    playLoop(audioPath) {
+        if (this.loopInstances[audioPath]) {
+            console.warn(`Looping sound already playing: ${audioPath}`);
+            return;
+        }
+        const audio = new Audio(audioPath);
+        audio.volume = this.volume;
+        audio.loop = true;
+        this.loopInstances[audioPath] = audio;
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(error => {
+                if (error.name === 'NotAllowedError') {
+                    console.warn(`Autoplay blocked for loop: ${audioPath}. Waiting for interaction...`);
+                    const onInteraction = () => {
+                        audio.play().catch(e => console.error("Failed to play loop after interaction:", e));
+                        window.removeEventListener('mousedown', onInteraction);
+                        window.removeEventListener('keydown', onInteraction);
+                    };
+                    window.addEventListener('mousedown', onInteraction);
+                    window.addEventListener('keydown', onInteraction);
+                } else {
+                    console.error("Error playing loop:", error);
+                }
+            });
+        }
     }
 }
