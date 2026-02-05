@@ -4,6 +4,7 @@ export class EntitiesController {
     constructor(context) {
         this.context = context;
         this.entities = new Map(); // publicUuid -> entityData
+        this.awareness = new Map(); // publicUuid -> isAware
         this.pollingInterval = null;
     }
 
@@ -152,6 +153,22 @@ export class EntitiesController {
                 // Smoothly interpolate to target rotation using slerp
                 const smoothingFactor = 0.1;
                 sceneObject.threeObject.quaternion.slerp(targetQuaternion, smoothingFactor);
+
+                if (entity.type === "filter") {
+                    if (!this.awareness.has(uuid) || !this.awareness.get(uuid)) {
+                        this.awareness.set(uuid, true);
+                        if (Math.random() < 0.3) {
+                            console.log(`EntitiesController: Filter ${uuid} became aware! Playing sound.`);
+                            this.context.soundPlayer.play("com.demensdeum.filter-aware.sound.ogg", 1.0);
+                        } else {
+                            console.log(`EntitiesController: Filter ${uuid} became aware! (Rolled no-sound)`);
+                        }
+                    }
+                }
+            } else {
+                if (entity.type === "filter") {
+                    this.awareness.set(uuid, false);
+                }
             }
         }
     }
