@@ -131,9 +131,30 @@ export class EntitiesController {
     }
 
     removeEntity(uuid) {
-        this.context.sceneController.removeObjectWithName(uuid);
-        this.entities.delete(uuid);
-        console.log(`Removed entity ${uuid}`);
+        const duration = 350;
+        const startTime = performance.now();
+        const self = this;
+
+        const animateFadeOut = (time) => {
+            const elapsed = time - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const opacity = 1.0 - progress;
+
+            try {
+                self.context.sceneController.setObjectOpacity(uuid, opacity);
+            } catch (e) {
+                console.warn(`EntitiesController: Failed to set opacity for ${uuid} during fade-out:`, e);
+            }
+
+            if (progress < 1) {
+                requestAnimationFrame(animateFadeOut);
+            } else {
+                self.context.sceneController.removeObjectWithName(uuid);
+                this.entities.delete(uuid);
+                console.log(`Removed entity ${uuid} after fade-out animation`);
+            }
+        };
+        requestAnimationFrame(animateFadeOut);
     }
 
     step() {
