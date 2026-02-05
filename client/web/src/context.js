@@ -37,6 +37,14 @@ export class Context {
         this.uiController = new UIController(this);
         this.entitiesController = new EntitiesController(this);
 
+        this.sceneController.preloadModels([
+            "com.demensdeum.flame-steel-death-mask-2.filter",
+            "com.demensdeum.flame-steel-death-mask-2.chest",
+            "com.demensdeum.flame-steel-death-mask-2.seeker",
+            "com.demensdeum.flame-steel-death-mask-2.teleport",
+            "com.demensdeum.flame-steel-death-mask-2.grid"
+        ]);
+
 
 
 

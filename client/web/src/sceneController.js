@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { Utils } from "./utils.js";
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SceneObject } from "./sceneObject.js";
 import { Names } from "./names.js";
 import { debugPrint, raiseCriticalError } from "./runtime.js";
@@ -89,6 +90,7 @@ export class SceneController {
         this.pointLights = {};
         this.ambientLight = null;
         this.currentSkyboxName = null;
+        this.modelsCache = {};
     }
     get scale() {
         return this.scaleFactor;
@@ -397,6 +399,30 @@ export class SceneController {
     setBackgroundColor(red, green, blue) {
         this.scene.background = new THREE.Color(red, green, blue);
     }
+    preloadModels(modelNames) {
+        const modelLoader = new GLTFLoader();
+        const dracoLoader = new DRACOLoader();
+        dracoLoader.setDecoderPath('build/three/examples/jsm/libs/draco/');
+        modelLoader.setDRACOLoader(dracoLoader);
+
+        const promises = modelNames.map(modelName => {
+            if (this.modelsCache[modelName]) {
+                return Promise.resolve();
+            }
+            return new Promise((resolve, reject) => {
+                const modelPath = Paths.modelPath(modelName);
+                modelLoader.load(modelPath, (container) => {
+                    this.modelsCache[modelName] = container;
+                    debugPrint(`Model preloaded and cached: ${modelName}`);
+                    resolve();
+                }, undefined, (error) => {
+                    debugPrint(`Error preloading model ${modelName}: ${error}`);
+                    reject(error);
+                });
+            });
+        });
+        return Promise.all(promises);
+    }
     addModelAt(name, modelName, x, y, z, rX, rY, rZ, isMovable, controls, boxSize = 1.0, successCallback = () => { }, color = 0xFFFFFF, transparent = false, opacity = 1.0) {
         debugPrint("addModelAt");
         const s = this.scaleFactor;
@@ -417,18 +443,14 @@ export class SceneController {
         const sceneController = this;
         const sceneObject = new SceneObject(name, "Model", "NONE", modelName, box, isMovable, controls, new Date().getTime());
         sceneController.addSceneObject(sceneObject);
-        const modelLoader = new GLTFLoader();
-        const dracoLoader = new DRACOLoader();
-        dracoLoader.setDecoderPath('build/three/examples/jsm/libs/draco/');
-        modelLoader.setDRACOLoader(dracoLoader);
-        const modelPath = Paths.modelPath(modelName);
+
         const self = this;
-        const onModelLoaded = (container) => {
+        const processModelContainer = (container) => {
             if ((sceneObject.uuid in self.objectsUUIDs) == false) {
                 debugPrint(`Don't add model for object name ${sceneObject.name}, because it's removed`);
                 return;
             }
-            const model = container.scene;
+            const model = SkeletonUtils.clone(container.scene);
             self.scene.add(model);
             model.position.x = box.position.x;
             model.position.y = box.position.y;
@@ -462,8 +484,24 @@ export class SceneController {
                 model.castShadow = true;
                 model.receiveShadow = true;
             }
-            debugPrint(`Model load success: ${modelPath}`);
+            debugPrint(`Model usage success (cached or newly loaded): ${modelName}`);
             successCallback();
+        };
+
+        if (this.modelsCache[modelName]) {
+            processModelContainer(this.modelsCache[modelName]);
+            return;
+        }
+
+        const modelLoader = new GLTFLoader();
+        const dracoLoader = new DRACOLoader();
+        dracoLoader.setDecoderPath('build/three/examples/jsm/libs/draco/');
+        modelLoader.setDRACOLoader(dracoLoader);
+        const modelPath = Paths.modelPath(modelName);
+
+        const onModelLoaded = (container) => {
+            this.modelsCache[modelName] = container;
+            processModelContainer(container);
         };
         const onModelLoadingProgess = (_) => {
         };
@@ -657,15 +695,9 @@ export class SceneController {
         }
 
         const count = positions.length;
-        const modelLoader = new GLTFLoader();
-        const dracoLoader = new DRACOLoader();
-        dracoLoader.setDecoderPath('./three/examples/jsm/libs/draco/');
-        modelLoader.setDRACOLoader(dracoLoader);
-
-        const modelPath = Paths.modelPath(modelName);
         const self = this;
 
-        const onModelLoaded = (container) => {
+        const processModelContainer = (container) => {
             const model = container.scene;
             let mesh = null;
 
@@ -711,6 +743,23 @@ export class SceneController {
             } else {
                 debugPrint(`Failed to add instanced model: ${modelName} - no mesh found`);
             }
+        };
+
+        if (this.modelsCache[modelName]) {
+            processModelContainer(this.modelsCache[modelName]);
+            return;
+        }
+
+        const modelLoader = new GLTFLoader();
+        const dracoLoader = new DRACOLoader();
+        dracoLoader.setDecoderPath('./three/examples/jsm/libs/draco/');
+        modelLoader.setDRACOLoader(dracoLoader);
+
+        const modelPath = Paths.modelPath(modelName);
+
+        const onModelLoaded = (container) => {
+            this.modelsCache[modelName] = container;
+            processModelContainer(container);
         };
         const onModelLoadError = (error) => {
             debugPrint(`Error loading instanced model ${modelName}: ${error}`);
