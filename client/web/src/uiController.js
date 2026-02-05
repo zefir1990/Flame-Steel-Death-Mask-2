@@ -24,7 +24,7 @@ export class UIController {
                 if (name) {
                     localStorage.setItem("flame-steel-codename", name);
                     this.context.terminal.registerAndJoin(name);
-                    this.context.soundPlayer.playLoop("com.demensdeum.flamesteeldeathmask2.music.ogg", 0.5);
+                    this.context.soundPlayer.playLoop("com.demensdeum.flamesteeldeathmask2.dungeon.music.ogg", 0.5);
                 } else {
                     alert("Please enter a codename.");
                 }
@@ -55,7 +55,7 @@ export class UIController {
             }
             console.log("UIController: Auto-login with:", storedName);
             this.context.terminal.registerAndJoin(storedName);
-            this.context.soundPlayer.playLoop("com.demensdeum.flamesteeldeathmask2.music.ogg", 0.5);
+            this.context.soundPlayer.playLoop("com.demensdeum.flamesteeldeathmask2.dungeon.music.ogg", 0.5);
         }
     }
 
