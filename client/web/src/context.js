@@ -20,6 +20,7 @@ export class Context {
         this.canvas = document.querySelector("canvas");
         this.soundPlayer = new SoundPlayer(0.7);
         this.soundPlayer.add("com.demensdeum.flamesteeldeathmask2.step.sound.ogg");
+        this.soundPlayer.add("com.demensdeum.flamesteeldeathmask2.pickup.sound.ogg");
         this.debugEnabled = debugEnabled;
         this.gameData = new GameData();
         this.state = new IdleState("Idle State", this);

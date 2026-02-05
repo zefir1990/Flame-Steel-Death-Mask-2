@@ -752,6 +752,7 @@ export class Terminal {
         } else if (data.type === "unlock") {
             if (data.status === "OK") {
                 this.println(`Unlock successful!`);
+                this.context.soundPlayer.play("com.demensdeum.flamesteeldeathmask2.pickup.sound.ogg");
                 if (data.loot) {
                     this.println(`Loot received:`);
                     if (data.loot.bits) this.println(`- Bits: ${data.loot.bits}`);

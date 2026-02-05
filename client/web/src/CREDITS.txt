@@ -37,3 +37,8 @@ Step sound
 Metal Footsteps
 SoftDistortionFX
 https://freesound.org/people/SoftDistortionFX/sounds/398937/
+
+Pickup sound
+Level Up
+qubodup
+https://freesound.org/people/qubodup/sounds/442943/
