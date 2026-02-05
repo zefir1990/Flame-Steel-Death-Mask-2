@@ -5,6 +5,7 @@ export class EntitiesController {
         this.context = context;
         this.entities = new Map(); // publicUuid -> entityData
         this.awareness = new Map(); // publicUuid -> isAware
+        this.lastAwarenessSoundTime = 0;
         this.pollingInterval = null;
     }
 
@@ -157,11 +158,14 @@ export class EntitiesController {
                 if (entity.type === "filter") {
                     if (!this.awareness.has(uuid) || !this.awareness.get(uuid)) {
                         this.awareness.set(uuid, true);
-                        if (Math.random() < 0.3) {
+                        const currentTime = Date.now();
+                        const timeSinceLastSound = currentTime - this.lastAwarenessSoundTime;
+                        if (timeSinceLastSound > 10000 && Math.random() < 0.3) {
                             console.log(`EntitiesController: Filter ${uuid} became aware! Playing sound.`);
                             this.context.soundPlayer.play("com.demensdeum.filter-aware.sound.ogg", 0.1);
+                            this.lastAwarenessSoundTime = currentTime;
                         } else {
-                            console.log(`EntitiesController: Filter ${uuid} became aware! (Rolled no-sound)`);
+                            console.log(`EntitiesController: Filter ${uuid} became aware! (Cooldown active or rolled no-sound)`);
                         }
                     }
                 }
