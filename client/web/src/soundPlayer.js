@@ -29,6 +29,9 @@ export class SoundPlayer {
                 audio.volume = volume;
             });
         });
+        Object.values(this.loopInstances).forEach((audio) => {
+            audio.volume = volume * (audio._volumeScale || 1.0);
+        });
     }
     play(audioPath) {
         const audioPool = this.audioPools[audioPath];
@@ -64,13 +67,14 @@ export class SoundPlayer {
         });
     }
 
-    playLoop(audioPath) {
+    playLoop(audioPath, volumeScale = 1.0) {
         if (this.loopInstances[audioPath]) {
             console.warn(`Looping sound already playing: ${audioPath}`);
             return;
         }
         const audio = new Audio(audioPath);
-        audio.volume = this.volume;
+        audio._volumeScale = volumeScale;
+        audio.volume = this.volume * volumeScale;
         audio.loop = true;
         this.loopInstances[audioPath] = audio;
         const playPromise = audio.play();
