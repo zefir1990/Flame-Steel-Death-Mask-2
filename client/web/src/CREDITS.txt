@@ -32,3 +32,8 @@ Dungeon Creeper
 by
 Grumplefunk
 https://freemusicarchive.org/music/grumplefunk/single/dungeon-creeper/
+
+Step sound
+Metal Footsteps
+SoftDistortionFX
+https://freesound.org/people/SoftDistortionFX/sounds/398937/

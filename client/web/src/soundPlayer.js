@@ -9,17 +9,17 @@ export class SoundPlayer {
         const audio = new Audio(audioPath);
         audio.volume = this.volume;
         audio.addEventListener('ended', () => {
-            this.audioPools[audioPath].push(audio);
+            if (this.audioPools[audioPath]) {
+                this.audioPools[audioPath].push(audio);
+            }
         });
         return audio;
     }
     add(audioPath) {
         if (!this.audioPools[audioPath]) {
             this.audioPools[audioPath] = [];
-            for (let i = 0; i < this.poolSize; i++) {
-                const audio = this.createAudioElement(audioPath);
-                this.audioPools[audioPath].push(audio);
-            }
+            // We NO LONGER pre-create audio elements here.
+            // They will be created lazily in play() within a user gesture.
         }
     }
     setVolume(volume) {
@@ -35,13 +35,25 @@ export class SoundPlayer {
     }
     play(audioPath) {
         const audioPool = this.audioPools[audioPath];
-        if (!audioPool || audioPool.length === 0) {
-            console.error(`No available pool for sound: ${audioPath}`);
+        if (!audioPool) {
+            console.error(`Sound not registered: ${audioPath}`);
             return;
         }
-        const audio = audioPool.pop();
+
+        let audio;
+        if (audioPool.length === 0) {
+            console.log(`SoundPlayer: Creating new instance for ${audioPath} (pool empty)`);
+            audio = this.createAudioElement(audioPath);
+        } else {
+            audio = audioPool.pop();
+        }
+
         if (audio) {
-            audio.play();
+            audio.play().catch(error => {
+                console.error(`Error playing sound ${audioPath}:`, error);
+                // If it failed to play, put it back in the pool so it's not lost
+                this.audioPools[audioPath].push(audio);
+            });
         }
     }
     playAll() {
