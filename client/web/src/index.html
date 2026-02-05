@@ -21,7 +21,9 @@
 
     #navigation-controls button,
     #action-controls button,
-    #terminal-toggle {
+    #terminal-toggle,
+    #attributes-container,
+    #minimap-container {
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
@@ -32,10 +34,12 @@
         transform: translate(-50%, -50%) scale(0.5);
         opacity: 0;
       }
+
       20% {
         transform: translate(-50%, -80%) scale(1.2);
         opacity: 1;
       }
+
       100% {
         transform: translate(-50%, -200%) scale(1.0);
         opacity: 0;
