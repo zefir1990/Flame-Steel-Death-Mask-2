@@ -1,4 +1,4 @@
-import { SceneController } from './sceneController.js';
+import { ThreeSceneController } from './threeSceneController.js';
 import { IdleState } from './idleState.js';
 import { GameData } from './gameData.js';
 import { Translator } from './translator.js';
@@ -30,7 +30,7 @@ export class Context {
         }
         const canvas = this.canvas;
         const gameSettings = GameSettings.default();
-        this.sceneController = new SceneController(canvas, false, gameSettings, false);
+        this.sceneController = new ThreeSceneController(canvas, false, gameSettings, false);
         this.terminal = new Terminal(this);
         this.navigationController = new NavigationController(this);
         this.minimapController = new MinimapController(this);
