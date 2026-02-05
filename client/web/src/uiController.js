@@ -204,5 +204,26 @@ export class UIController {
             gainEl.remove();
         }, 1500);
     }
+
+    showMiss(color = "#ffffff") {
+        const missEl = document.createElement("div");
+        missEl.className = "damage-number";
+        missEl.innerText = "MISS";
+        missEl.style.color = color;
+        missEl.style.textShadow = `0 0 10px #000, 0 0 20px ${color}`;
+
+        // Random slight jitter in position to avoid overlap
+        const jitterX = (Math.random() - 0.5) * 100;
+        const jitterY = (Math.random() - 0.5) * 50;
+        missEl.style.marginLeft = `${jitterX}px`;
+        missEl.style.marginTop = `${jitterY}px`;
+
+        document.body.appendChild(missEl);
+
+        // Remove after animation finishes
+        setTimeout(() => {
+            missEl.remove();
+        }, 1500);
+    }
 }
 

@@ -884,13 +884,13 @@ Promise.all([connectMongo(), connectRedis()]).then(() => {
                     }
 
                     if (!targetPos) {
-                        ws.send(JSON.stringify({ error: 'Target not found or not on any map' }));
+                        ws.send(JSON.stringify({ type: 'attack', status: 'MISS', error: 'Target not found' }));
                         return;
                     }
 
                     // 4. Validate same map
                     if (attackerPos.map_id !== targetPos.map_id) {
-                        ws.send(JSON.stringify({ error: 'Target is on a different map' }));
+                        ws.send(JSON.stringify({ type: 'attack', status: 'MISS', error: 'Target is on a different map' }));
                         return;
                     }
 
@@ -898,7 +898,7 @@ Promise.all([connectMongo(), connectRedis()]).then(() => {
                     const manhattanDistance = Math.abs(attackerPos.x - targetPos.x) + Math.abs(attackerPos.y - targetPos.y);
 
                     if (manhattanDistance !== 1) {
-                        ws.send(JSON.stringify({ error: 'Target must be exactly 1 cell away (horizontally or vertically)' }));
+                        ws.send(JSON.stringify({ type: 'attack', status: 'MISS', error: 'Target out of range' }));
                         return;
                     }
 

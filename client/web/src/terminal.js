@@ -741,8 +741,13 @@ export class Terminal {
                 if (data.entity_removed) {
                     this.println(`Target destroyed!`);
                 }
+            } else if (data.status === "MISS") {
+                this.println(`Attack MISSED: ${data.error}`);
+                if (this.context.uiController) {
+                    this.context.uiController.showMiss();
+                }
             } else {
-                this.println(`Attack failed.`);
+                this.println(`Attack failed: ${data.error || "Unknown error"}`);
             }
         } else if (data.type === "unlock") {
             if (data.status === "OK") {
