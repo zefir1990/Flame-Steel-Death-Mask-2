@@ -451,6 +451,15 @@ export class SceneController {
                 return;
             }
             const model = SkeletonUtils.clone(container.scene);
+            model.traverse((node) => {
+                if (node.isMesh) {
+                    if (Array.isArray(node.material)) {
+                        node.material = node.material.map(m => m.clone());
+                    } else {
+                        node.material = node.material.clone();
+                    }
+                }
+            });
             self.scene.add(model);
             model.position.x = box.position.x;
             model.position.y = box.position.y;
@@ -683,9 +692,12 @@ export class SceneController {
         const sceneObject = this.sceneObject(name);
         sceneObject.threeObject.traverse((child) => {
             if (child.isMesh && child.material) {
-                child.material.transparent = true;
-                child.material.opacity = opacity;
-                child.material.needsUpdate = true;
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+                materials.forEach(material => {
+                    material.transparent = true;
+                    material.opacity = opacity;
+                    material.needsUpdate = true;
+                });
             }
         });
     }
