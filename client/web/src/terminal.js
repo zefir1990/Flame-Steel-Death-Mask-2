@@ -844,7 +844,7 @@ export class Terminal {
         if (!sceneController.instancedMeshes) return;
 
         const time = (performance.now() * 0.001) - this.startTime; // Relative time
-        const frequency = 0.75; // Doubled from 0.375 to make it 2x faster
+        const frequency = 1.125; // 3x faster than original 0.375
 
         // Pulsing sine wave for neon effect, starting from 0 (original texture)
         // Peaks at 0.2 (20% intensity)
