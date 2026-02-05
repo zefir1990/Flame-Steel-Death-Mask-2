@@ -5,6 +5,7 @@ export class EntitiesController {
         this.context = context;
         this.entities = new Map(); // publicUuid -> entityData
         this.awareness = new Map(); // publicUuid -> isAware
+        this.floatOffsets = new Map(); // publicUuid -> floatOffset
         this.lastAwarenessSoundTime = 0;
         this.pollingInterval = null;
     }
@@ -92,9 +93,6 @@ export class EntitiesController {
             true, // Always transparent for fade-in
             0.0   // Start with 0 opacity
         );
-        if (entity.type === "filter") {
-            entity.floatOffset = Math.random() * Math.PI * 2;
-        }
         this.entities.set(entity.public_uuid, entity);
         console.log(`Added entity ${entity.public_uuid} (${entity.type}) at (${entity.x}, ${entity.y}) with fade-in animation`);
     }
@@ -154,6 +152,7 @@ export class EntitiesController {
             } else {
                 self.context.sceneController.removeObjectWithName(uuid);
                 this.entities.delete(uuid);
+                this.floatOffsets.delete(uuid);
                 console.log(`Removed entity ${uuid} after fade-out animation`);
             }
         };
@@ -184,8 +183,12 @@ export class EntitiesController {
 
             // Apply floating effect for filters
             if (entity.type === "filter") {
+                if (!this.floatOffsets.has(uuid)) {
+                    this.floatOffsets.set(uuid, Math.random() * Math.PI * 2);
+                }
+                const floatOffset = this.floatOffsets.get(uuid);
                 const scale = sceneController.scaleFactor;
-                const floatY = (1.0 + Math.sin(performance.now() * 0.002 + entity.floatOffset) * 0.1) * scale;
+                const floatY = (1.0 + Math.sin(performance.now() * 0.002 + floatOffset) * 0.1) * scale;
                 sceneObject.threeObject.position.y = floatY;
             }
 
