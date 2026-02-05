@@ -75,15 +75,21 @@ export class SceneController {
         const renderer = this.renderer;
         const self = this;
         const onWindowResize = () => {
-            debugPrint("onWindowResize");
-            camera.aspect = self.windowWidth() / self.windowHeight();
-            camera.updateProjectionMatrix();
-            camera.aspect = self.windowWidth() / self.windowHeight();
-            camera.updateProjectionMatrix();
-            renderer.setSize(self.windowWidth(), self.windowHeight());
-
+            self.resize();
         };
         window.addEventListener("resize", onWindowResize, false);
+
+        // 5-second fullscreen consistency check
+        setInterval(() => {
+            const width = self.windowWidth();
+            const height = self.windowHeight();
+            const canvas = self.renderer.domElement;
+            if (canvas.width !== width || canvas.height !== height) {
+                debugPrint("Canvas size mismatch detected, forcing resize...");
+                self.resize();
+            }
+        }, 5000);
+
         this.orbitControls = new OrbitControls(camera, renderer.domElement);
         debugPrint(this.orbitControls);
         this.instancedMeshes = {};
@@ -116,6 +122,14 @@ export class SceneController {
     windowHeight() {
         debugPrint("windowHeight: " + window.innerHeight);
         return window.innerHeight;
+    }
+    resize() {
+        const width = this.windowWidth();
+        const height = this.windowHeight();
+        debugPrint(`Resizing canvas to: ${width}x${height}`);
+        this.camera.aspect = width / height;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(width, height);
     }
     decorControlsDidRequestCommandWithName(_, commandName) {
         if (commandName in this.commands) {
