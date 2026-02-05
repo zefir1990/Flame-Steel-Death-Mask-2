@@ -17,6 +17,9 @@
       /* touch-action is preserved/set to none to prevent default browser gestures like pull-to-refresh, 
          but allows the game's own touch handling to work if configured */
       touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     #navigation-controls button,
@@ -28,6 +31,12 @@
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
+    }
+
+    input {
+      -webkit-touch-callout: default;
+      -webkit-user-select: text;
+      user-select: text;
     }
 
     @keyframes damage-float {
