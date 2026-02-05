@@ -74,10 +74,26 @@ export class EntitiesController {
                 if (entity.type === "filter") {
                     this.context.sceneController.objectPlayAnimation(entity.public_uuid, "floating");
                 }
-            }
+
+                // Fade-in animation for all entities
+                const duration = 350; // 1 second
+                const startTime = performance.now();
+                const animateFade = (time) => {
+                    const elapsed = time - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    this.context.sceneController.setObjectOpacity(entity.public_uuid, progress);
+                    if (progress < 1) {
+                        requestAnimationFrame(animateFade);
+                    }
+                };
+                requestAnimationFrame(animateFade);
+            },
+            0xFFFFFF,
+            true, // Always transparent for fade-in
+            0.0   // Start with 0 opacity
         );
         this.entities.set(entity.public_uuid, entity);
-        console.log(`Added entity ${entity.public_uuid} (${entity.type}) at (${entity.x}, ${entity.y})`);
+        console.log(`Added entity ${entity.public_uuid} (${entity.type}) at (${entity.x}, ${entity.y}) with fade-in animation`);
     }
 
 

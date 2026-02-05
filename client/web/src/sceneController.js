@@ -641,6 +641,16 @@ export class SceneController {
         sceneObject.threeObject.rotation.z = z;
         sceneObject.changeDate = Utils.timestamp();
     }
+    setObjectOpacity(name, opacity) {
+        const sceneObject = this.sceneObject(name);
+        sceneObject.threeObject.traverse((child) => {
+            if (child.isMesh && child.material) {
+                child.material.transparent = true;
+                child.material.opacity = opacity;
+                child.material.needsUpdate = true;
+            }
+        });
+    }
     addInstancedModel(instanceName, modelName, positions) {
         if (instanceName in this.instancedMeshes) {
             return;
