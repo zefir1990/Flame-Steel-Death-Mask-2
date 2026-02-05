@@ -159,7 +159,7 @@ export class EntitiesController {
                         this.awareness.set(uuid, true);
                         if (Math.random() < 0.3) {
                             console.log(`EntitiesController: Filter ${uuid} became aware! Playing sound.`);
-                            this.context.soundPlayer.play("com.demensdeum.filter-aware.sound.ogg", 1.0);
+                            this.context.soundPlayer.play("com.demensdeum.filter-aware.sound.ogg", 0.1);
                         } else {
                             console.log(`EntitiesController: Filter ${uuid} became aware! (Rolled no-sound)`);
                         }
