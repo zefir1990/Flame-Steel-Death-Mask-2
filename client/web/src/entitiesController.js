@@ -92,6 +92,9 @@ export class EntitiesController {
             true, // Always transparent for fade-in
             0.0   // Start with 0 opacity
         );
+        if (entity.type === "filter") {
+            entity.floatOffset = Math.random() * Math.PI * 2;
+        }
         this.entities.set(entity.public_uuid, entity);
         console.log(`Added entity ${entity.public_uuid} (${entity.type}) at (${entity.x}, ${entity.y}) with fade-in animation`);
     }
@@ -178,6 +181,12 @@ export class EntitiesController {
             const dx = playerPos.x - enemyPos.x;
             const dz = playerPos.z - enemyPos.z;
             const distSq = dx * dx + dz * dz;
+
+            // Apply floating effect for filters
+            if (entity.type === "filter") {
+                const floatY = 1.0 + Math.sin(performance.now() * 0.002 + entity.floatOffset) * 0.1;
+                sceneObject.threeObject.position.y = floatY;
+            }
 
             // Only rotate if within 3 cells
             if (distSq <= range * range) {
