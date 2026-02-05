@@ -184,7 +184,7 @@ export class EntitiesController {
 
             // Apply floating effect for filters
             if (entity.type === "filter") {
-                const floatY = 1.0 + Math.sin(performance.now() * 0.002 + entity.floatOffset) * 0.1;
+                const floatY = Math.sin(performance.now() * 0.002 + entity.floatOffset) * 0.1;
                 sceneObject.threeObject.position.y = floatY;
             }
 
