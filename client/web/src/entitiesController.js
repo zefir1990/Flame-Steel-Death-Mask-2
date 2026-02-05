@@ -188,7 +188,7 @@ export class EntitiesController {
                 }
                 const floatOffset = this.floatOffsets.get(uuid);
                 const scale = sceneController.scaleFactor;
-                const floatY = (1.0 + Math.sin(performance.now() * 0.002 + floatOffset) * 0.1) * scale;
+                const floatY = (1.0 + Math.sin(performance.now() * 0.002 + floatOffset) * 0.08) * scale;
                 sceneObject.threeObject.position.y = floatY;
             }
 
