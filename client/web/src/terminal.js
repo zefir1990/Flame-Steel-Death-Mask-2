@@ -72,11 +72,11 @@ export class Terminal {
         console.log("Terminal: registerAndJoin called with:", name);
         console.log("Terminal: socket state:", this.socket ? this.socket.readyState : "no socket");
         if (this.socket.readyState !== WebSocket.OPEN) {
-            this.println("Error: Not connected to server.");
+            this.println(this.context.translator.translatedStringForKey("ERROR_NOT_CONNECTED"));
             console.error("Terminal: Cannot register, socket not open.");
             return;
         }
-        this.println(`>>> Initializing identity as: ${name}`);
+        this.println(this.context.translator.translatedStringForKey("INITIALIZING_IDENTITY") + name);
         this.socket.send(JSON.stringify({
             type: "register",
             private_uuid: name,
@@ -178,7 +178,7 @@ export class Terminal {
         this.socket.onopen = () => {
             this.isConnecting = false;
             this.println(`--- Connected to server ---`);
-            this.println("Type 'help' for a list of commands.");
+            this.println(this.context.translator.translatedStringForKey("TOGGLE_CONSOLE") + ": Type 'help' for a list of commands.");
         };
 
         this.socket.onmessage = (event) => {
@@ -215,18 +215,7 @@ export class Terminal {
 
 
         if (cmd === "help") {
-            this.println("\nAvailable commands:");
-            this.println("  health                     Check server status");
-            this.println("  register <private_uuid> <type> Register a user with type (seeker, filter, chest, teleport)");
-            this.println("  map <map_id> <private_uuid> Request a procedural map (requires registration)");
-            this.println("  teleport <map_id> <x> <y> <private_uuid> Teleport to a position (requires registration)");
-            this.println("  entities <map_id> <private_uuid> List all users on a map (requires registration)");
-            this.println("  attributes <private_uuid>  Get player attributes (requires registration)");
-            this.println("  heal <private_uuid>        Heal yourself (requires registration)");
-            this.println("  attack <target_public_uuid> <attacker_private_uuid> Attack another entity (requires registration)");
-            this.println("  unlock <target_public_uuid> <unlocker_private_uuid> Unlock a chest (requires registration)");
-            this.println("  clear                     Clear the terminal");
-            this.println("  exit / quit               Close the client\n");
+            this.println(this.context.translator.translatedStringForKey("HELP_COMMANDS"));
             return;
         }
 
@@ -481,7 +470,7 @@ export class Terminal {
 
                         setTimeout(() => {
                             if (this.context.uiController) {
-                                this.context.uiController.showMessage("Welcome back.\nThe service requires you.", 2000);
+                                this.context.uiController.showMessage("WELCOME_BACK_MESSAGE", 2000);
                             }
                         }, 1000);
                     }

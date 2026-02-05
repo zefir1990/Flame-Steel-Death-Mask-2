@@ -42,3 +42,7 @@ Pickup sound
 Level Up
 qubodup
 https://freesound.org/people/qubodup/sounds/442943/
+
+Filter aware sound
+Zefir1990 (DemensDeum)
+https://demensdeum.com

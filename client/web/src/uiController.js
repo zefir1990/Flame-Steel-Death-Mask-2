@@ -7,6 +7,8 @@ export class UIController {
 
     init() {
         console.log("UIController: initializing...");
+        this.translateUI();
+
         const toggleButton = document.getElementById("terminal-toggle");
         if (toggleButton) {
             toggleButton.addEventListener("click", () => this.toggleTerminal());
@@ -26,7 +28,7 @@ export class UIController {
                     this.context.terminal.registerAndJoin(name);
                     this.context.soundPlayer.playLoop("com.demensdeum.flamesteeldeathmask2.dungeon.music.ogg", 0.2);
                 } else {
-                    alert("Please enter a codename.");
+                    alert(this.context.translator.translatedStringForKey("ENTER_CODENAME_ALERT"));
                 }
             });
 
@@ -43,6 +45,38 @@ export class UIController {
                 this.toggleTerminal();
             }
         });
+    }
+
+    translateUI() {
+        const t = (key) => this.context.translator.translatedStringForKey(key);
+
+        const elements = {
+            "registration-title": "REGISTRATION_TITLE",
+            "registration-subtitle": "REGISTRATION_SUBTITLE",
+            "registration-join": "INITIALIZE_BUTTON",
+            "terminal-toggle": "TOGGLE_CONSOLE",
+            "label-layer": "ATTR_LAYER",
+            "label-health": "ATTR_HEALTH",
+            "label-attack": "ATTR_ATTACK",
+            "label-defence": "ATTR_DEFENCE",
+            "label-bits": "ATTR_BITS",
+            "label-heals": "ATTR_HEALS",
+            "nav-heal": "HEAL_BUTTON",
+            "nav-attack": "ATTACK_BUTTON",
+            "nav-unlock": "UNLOCK_BUTTON"
+        };
+
+        for (const [id, key] of Object.entries(elements)) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.innerText = t(key);
+            }
+        }
+
+        const nameInput = document.getElementById("registration-name");
+        if (nameInput) {
+            nameInput.placeholder = t("CODENAME_PLACEHOLDER");
+        }
     }
 
 
@@ -80,6 +114,12 @@ export class UIController {
     }
 
     showMessage(text, duration = 4000) {
+        // Translation check
+        const translatedText = this.context.translator.translatedStringForKey(text);
+        if (!translatedText.startsWith("No key:")) {
+            text = translatedText;
+        }
+
         const overlay = document.getElementById("game-message-overlay");
         const textEl = document.getElementById("game-message-text");
         if (overlay && textEl) {
@@ -208,7 +248,7 @@ export class UIController {
     showMiss(color = "#ffffff") {
         const missEl = document.createElement("div");
         missEl.className = "damage-number";
-        missEl.innerText = "MISS";
+        missEl.innerText = this.context.translator.translatedStringForKey("MISS_LABEL");
         missEl.style.color = color;
         missEl.style.textShadow = `0 0 10px #000, 0 0 20px ${color}`;
 
