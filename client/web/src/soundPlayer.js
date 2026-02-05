@@ -6,20 +6,24 @@ export class SoundPlayer {
         this.loopInstances = {};
     }
     createAudioElement(audioPath) {
+        console.log(`SoundPlayer: Creating audio element for ${audioPath} with volume ${this.volume}`);
         const audio = new Audio(audioPath);
         audio.volume = this.volume;
         audio.addEventListener('ended', () => {
-            if (this.audioPools[audioPath]) {
-                this.audioPools[audioPath].push(audio);
-            }
+            console.log(`SoundPlayer: Sound ended, returning to pool: ${audioPath}`);
+            audio.currentTime = 0;
+            this.audioPools[audioPath].push(audio);
         });
         return audio;
     }
     add(audioPath) {
+        console.log(`SoundPlayer: Registering sound ${audioPath} (pool size: ${this.poolSize})`);
         if (!this.audioPools[audioPath]) {
             this.audioPools[audioPath] = [];
-            // We NO LONGER pre-create audio elements here.
-            // They will be created lazily in play() within a user gesture.
+            for (let i = 0; i < this.poolSize; i++) {
+                const audio = this.createAudioElement(audioPath);
+                this.audioPools[audioPath].push(audio);
+            }
         }
     }
     setVolume(volume) {
@@ -32,27 +36,53 @@ export class SoundPlayer {
         Object.values(this.loopInstances).forEach((audio) => {
             audio.volume = volume * (audio._volumeScale || 1.0);
         });
+        Object.values(this.audioPools).forEach((pool) => {
+            pool.forEach((audio) => {
+                audio.volume = volume * (audio._volumeScale || 1.0);
+            });
+        });
     }
-    play(audioPath) {
-        const audioPool = this.audioPools[audioPath];
+    play(audioPath, volumeScale = 1.0) {
+        let audioPool = this.audioPools[audioPath];
         if (!audioPool) {
-            console.error(`Sound not registered: ${audioPath}`);
+            console.error(`SoundPlayer: Sound not registered: ${audioPath}`);
             return;
         }
 
         let audio;
-        if (audioPool.length === 0) {
-            console.log(`SoundPlayer: Creating new instance for ${audioPath} (pool empty)`);
-            audio = this.createAudioElement(audioPath);
-        } else {
+        if (audioPool.length > 0) {
             audio = audioPool.pop();
+        } else {
+            console.warn(`SoundPlayer: Pool empty for ${audioPath}, creating temporary instance.`);
+            audio = this.createAudioElement(audioPath);
         }
 
         if (audio) {
-            audio.play().catch(error => {
-                console.error(`Error playing sound ${audioPath}:`, error);
-                // If it failed to play, put it back in the pool so it's not lost
-                this.audioPools[audioPath].push(audio);
+            audio._volumeScale = volumeScale;
+            audio.volume = this.volume * volumeScale;
+            console.log(`SoundPlayer: Trying to play ${audioPath} at volume ${audio.volume} (scale: ${volumeScale})`);
+            audio.currentTime = 0;
+            audio.play().catch(e => {
+                console.error(`SoundPlayer: Play failed for ${audioPath}:`, e);
+
+                // If the error is NotAllowedError, the element might be "unblessed" (created outside event)
+                // We try to replace it with a fresh one created right here in the user gesture
+                if (e.name === 'NotAllowedError') {
+                    console.warn(`SoundPlayer: Autoplay blocked for ${audioPath}. Attempting to create fresh element in gesture...`);
+                    const freshAudio = this.createAudioElement(audioPath);
+                    freshAudio._volumeScale = volumeScale;
+                    freshAudio.volume = this.volume * volumeScale;
+                    freshAudio.play().then(() => {
+                        console.log(`SoundPlayer: Successfully played fresh element for ${audioPath}`);
+                    }).catch(e2 => {
+                        console.error(`SoundPlayer: Even fresh element failed for ${audioPath}:`, e2);
+                    });
+                } else {
+                    // For other errors, just put it back
+                    if (!audioPool.includes(audio)) {
+                        audioPool.push(audio);
+                    }
+                }
             });
         }
     }

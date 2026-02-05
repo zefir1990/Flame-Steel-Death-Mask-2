@@ -251,7 +251,7 @@ export class NavigationController {
                 }
             }
         }
-        this.context.soundPlayer.play("com.demensdeum.flamesteeldeathmask2.step.sound.ogg");
+        this.context.soundPlayer.play("com.demensdeum.flamesteeldeathmask2.step.sound.ogg", 0.2);
 
         // Start Animation
         this.moving = true;
