@@ -1,5 +1,6 @@
 import { Names } from "./names.js";
 import { WebSocketsGameServer } from "./webSocketsGameServer.js";
+import { SingleplayerGameServer } from "./singleplayerGameServer.js";
 
 export class Terminal {
     constructor(context) {
@@ -72,7 +73,16 @@ export class Terminal {
     }
 
     static createGameServer() {
-        return new WebSocketsGameServer();
+        const urlParams = new URLSearchParams(window.location.search);
+        const isSingleplayer = urlParams.get('singleplayer') === 'true';
+
+        if (isSingleplayer) {
+            console.log("Terminal: Initializing SingleplayerGameServer");
+            return new SingleplayerGameServer();
+        } else {
+            console.log("Terminal: Initializing WebSocketsGameServer");
+            return new WebSocketsGameServer();
+        }
     }
 
     setupServerHandlers() {
