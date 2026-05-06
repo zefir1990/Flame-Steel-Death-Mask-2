@@ -19,6 +19,10 @@ export const localizedStrings = {
         "MISS_LABEL": "MISS",
         "ERROR_NOT_CONNECTED": "Error: Not connected to server.",
         "INITIALIZING_IDENTITY": ">>> Initializing identity as: ",
+        "OPTIONS_MUSIC": "Music",
+        "OPTIONS_SOUND": "Sound",
+        "OPTIONS_OK": "OK",
+        "OPTIONS_TITLE": "OPTIONS",
         "HELP_COMMANDS": "\nAvailable commands:\n  health                     Check server status\n  register <private_uuid> <type> Register a user with type (seeker, filter, chest, teleport)\n  map <map_id> <private_uuid> Request a procedural map (requires registration)\n  teleport <map_id> <x> <y> <private_uuid> Teleport to a position (requires registration)\n  entities <map_id> <private_uuid> List all users on a map (requires registration)\n  attributes <private_uuid>  Get player attributes (requires registration)\n  heal <private_uuid>        Heal yourself (requires registration)\n  attack <target_public_uuid> <attacker_private_uuid> Attack another entity (requires registration)\n  unlock <target_public_uuid> <unlocker_private_uuid> Unlock a chest (requires registration)\n  clear                     Clear the terminal\n  exit / quit               Close the client\n"
     },
     "ru": {
@@ -41,6 +45,10 @@ export const localizedStrings = {
         "MISS_LABEL": "ПРОМАХ",
         "ERROR_NOT_CONNECTED": "Ошибка: Нет подключения к серверу.",
         "INITIALIZING_IDENTITY": ">>> Инициализация личности как: ",
+        "OPTIONS_MUSIC": "Музыка",
+        "OPTIONS_SOUND": "Звук",
+        "OPTIONS_OK": "ОК",
+        "OPTIONS_TITLE": "ОПЦИИ",
         "HELP_COMMANDS": "\nДоступные команды:\n  health                     Проверить статус сервера\n  register <private_uuid> <type> Зарегистрировать пользователя с типом (seeker, filter, chest, teleport)\n  map <map_id> <private_uuid> Запросить процедурную карту (требуется регистрация)\n  teleport <map_id> <x> <y> <private_uuid> Телепортироваться (требуется регистрация)\n  entities <map_id> <private_uuid> Список всех сущностей на карте (требуется регистрация)\n  attributes <private_uuid>  Характеристики игрока (требуется регистрация)\n  heal <private_uuid>        Лечение (требуется регистрация)\n  attack <target_public_uuid> <attacker_private_uuid> Атаковать сущность (требуется регистрация)\n  unlock <target_public_uuid> <unlocker_private_uuid> Взломать сундук (требуется регистрация)\n  clear                     Очистить терминал\n  exit / quit               Закрыть клиент\n"
     }
 };

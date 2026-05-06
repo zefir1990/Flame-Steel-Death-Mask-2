@@ -4,6 +4,8 @@ export class SoundPlayer {
         this.poolSize = poolSize;
         this.audioPools = {};
         this.loopInstances = {};
+        this.isMusicEnabled = true;
+        this.isSoundEnabled = true;
     }
     createAudioElement(audioPath) {
         console.log(`SoundPlayer: Creating audio element for ${audioPath} with volume ${this.volume}`);
@@ -12,7 +14,9 @@ export class SoundPlayer {
         audio.addEventListener('ended', () => {
             console.log(`SoundPlayer: Sound ended, returning to pool: ${audioPath}`);
             audio.currentTime = 0;
-            this.audioPools[audioPath].push(audio);
+            if (this.audioPools[audioPath]) {
+                this.audioPools[audioPath].push(audio);
+            }
         });
         return audio;
     }
@@ -30,19 +34,40 @@ export class SoundPlayer {
         this.volume = volume;
         Object.values(this.audioPools).forEach((audioPool) => {
             audioPool.forEach((audio) => {
-                audio.volume = volume;
+                audio.volume = volume * (audio._volumeScale || 1.0);
             });
         });
         Object.values(this.loopInstances).forEach((audio) => {
             audio.volume = volume * (audio._volumeScale || 1.0);
         });
-        Object.values(this.audioPools).forEach((pool) => {
-            pool.forEach((audio) => {
-                audio.volume = volume * (audio._volumeScale || 1.0);
+    }
+    setMusicEnabled(enabled) {
+        this.isMusicEnabled = enabled;
+        if (!enabled) {
+            Object.values(this.loopInstances).forEach((audio) => {
+                audio.pause();
             });
-        });
+        } else {
+            Object.values(this.loopInstances).forEach((audio) => {
+                audio.play().catch(e => console.error("SoundPlayer: Failed to resume loop:", e));
+            });
+        }
+    }
+    setSoundEnabled(enabled) {
+        this.isSoundEnabled = enabled;
+        if (!enabled) {
+            Object.values(this.audioPools).forEach((audioPool) => {
+                audioPool.forEach((audio) => {
+                    audio.pause();
+                    audio.currentTime = 0;
+                });
+            });
+        }
     }
     play(audioPath, volumeScale = 1.0) {
+        if (!this.isSoundEnabled) {
+            return;
+        }
         let audioPool = this.audioPools[audioPath];
         if (!audioPool) {
             console.error(`SoundPlayer: Sound not registered: ${audioPath}`);
@@ -65,8 +90,6 @@ export class SoundPlayer {
             audio.play().catch(e => {
                 console.error(`SoundPlayer: Play failed for ${audioPath}:`, e);
 
-                // If the error is NotAllowedError, the element might be "unblessed" (created outside event)
-                // We try to replace it with a fresh one created right here in the user gesture
                 if (e.name === 'NotAllowedError') {
                     console.warn(`SoundPlayer: Autoplay blocked for ${audioPath}. Attempting to create fresh element in gesture...`);
                     const freshAudio = this.createAudioElement(audioPath);
@@ -78,7 +101,6 @@ export class SoundPlayer {
                         console.error(`SoundPlayer: Even fresh element failed for ${audioPath}:`, e2);
                     });
                 } else {
-                    // For other errors, just put it back
                     if (!audioPool.includes(audio)) {
                         audioPool.push(audio);
                     }
@@ -87,6 +109,7 @@ export class SoundPlayer {
         }
     }
     playAll() {
+        if (!this.isSoundEnabled) return;
         Object.values(this.audioPools).forEach((audioPool) => {
             if (audioPool.length > 0) {
                 const audio = audioPool.pop();
@@ -119,13 +142,20 @@ export class SoundPlayer {
         audio.volume = this.volume * volumeScale;
         audio.loop = true;
         this.loopInstances[audioPath] = audio;
+
+        if (!this.isMusicEnabled) {
+            return;
+        }
+
         const playPromise = audio.play();
         if (playPromise !== undefined) {
             playPromise.catch(error => {
                 if (error.name === 'NotAllowedError') {
                     console.warn(`Autoplay blocked for loop: ${audioPath}. Waiting for interaction...`);
                     const onInteraction = () => {
-                        audio.play().catch(e => console.error("Failed to play loop after interaction:", e));
+                        if (this.isMusicEnabled) {
+                            audio.play().catch(e => console.error("Failed to play loop after interaction:", e));
+                        }
                         window.removeEventListener('mousedown', onInteraction);
                         window.removeEventListener('keydown', onInteraction);
                     };

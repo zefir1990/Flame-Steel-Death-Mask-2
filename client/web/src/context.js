@@ -29,7 +29,9 @@ export class Context {
             this.raiseCriticalError("1Canvas in NULL!!!!");
         }
         const canvas = this.canvas;
-        const gameSettings = GameSettings.default();
+        const gameSettings = GameSettings.loadOrDefault();
+        this.soundPlayer.setMusicEnabled(gameSettings.isMusicEnabled);
+        this.soundPlayer.setSoundEnabled(gameSettings.isSoundEnabled);
         this.sceneController = new ThreeSceneController(canvas, false, gameSettings, false);
         this.terminal = new Terminal(this);
         this.navigationController = new NavigationController(this);

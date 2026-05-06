@@ -14,6 +14,41 @@ export class UIController {
             toggleButton.addEventListener("click", () => this.toggleTerminal());
         }
 
+        const optionsButton = document.getElementById("options-toggle");
+        if (optionsButton) {
+            optionsButton.addEventListener("click", () => this.toggleOptions());
+        }
+
+        const optionsOkButton = document.getElementById("options-ok");
+        if (optionsOkButton) {
+            optionsOkButton.addEventListener("click", () => this.toggleOptions());
+        }
+
+        const musicCheckbox = document.getElementById("options-music-checkbox");
+        const soundCheckbox = document.getElementById("options-sound-checkbox");
+
+        if (musicCheckbox) {
+            musicCheckbox.checked = this.context.soundPlayer.isMusicEnabled;
+            musicCheckbox.addEventListener("change", (e) => {
+                const enabled = e.target.checked;
+                this.context.soundPlayer.setMusicEnabled(enabled);
+                const settings = this.context.sceneController.gameSettings;
+                settings.isMusicEnabled = enabled;
+                settings.save();
+            });
+        }
+
+        if (soundCheckbox) {
+            soundCheckbox.checked = this.context.soundPlayer.isSoundEnabled;
+            soundCheckbox.addEventListener("change", (e) => {
+                const enabled = e.target.checked;
+                this.context.soundPlayer.setSoundEnabled(enabled);
+                const settings = this.context.sceneController.gameSettings;
+                settings.isSoundEnabled = enabled;
+                settings.save();
+            });
+        }
+
         this.checkAutoLogin();
 
         const joinButton = document.getElementById("registration-join");
@@ -63,7 +98,11 @@ export class UIController {
             "label-heals": "ATTR_HEALS",
             "nav-heal": "HEAL_BUTTON",
             "nav-attack": "ATTACK_BUTTON",
-            "nav-unlock": "UNLOCK_BUTTON"
+            "nav-unlock": "UNLOCK_BUTTON",
+            "options-title": "OPTIONS_TITLE",
+            "label-options-music": "OPTIONS_MUSIC",
+            "label-options-sound": "OPTIONS_SOUND",
+            "options-ok": "OPTIONS_OK"
         };
 
         for (const [id, key] of Object.entries(elements)) {
@@ -110,6 +149,14 @@ export class UIController {
             if (minimap) {
                 minimap.style.display = display;
             }
+        }
+    }
+
+    toggleOptions() {
+        const optionsOverlay = document.getElementById("options-overlay");
+        if (optionsOverlay) {
+            const isVisible = optionsOverlay.style.display === "flex";
+            optionsOverlay.style.display = isVisible ? "none" : "flex";
         }
     }
 
@@ -181,7 +228,8 @@ export class UIController {
             "attributes-container",
             "navigation-controls",
             "action-controls",
-            "terminal-toggle"
+            "terminal-toggle",
+            "options-toggle"
         ];
         elements.forEach(id => {
             const el = document.getElementById(id);
