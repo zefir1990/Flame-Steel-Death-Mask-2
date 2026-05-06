@@ -1,4 +1,5 @@
 import { Names } from "./names.js";
+import { WebSocketsGameServer } from "./webSocketsGameServer.js";
 
 export class Terminal {
     constructor(context) {
@@ -65,23 +66,49 @@ export class Terminal {
         this.startTime = performance.now() * 0.001;
         this.environmentModelName = null;
 
-        this.connect();
+        this.server = Terminal.createGameServer();
+        this.setupServerHandlers();
+        this.server.connect();
+    }
+
+    static createGameServer() {
+        return new WebSocketsGameServer();
+    }
+
+    setupServerHandlers() {
+        this.server.onOpen((url) => {
+            this.println(`--- Connected to server: ${url} ---`);
+            this.println(this.context.translator.translatedStringForKey("TOGGLE_CONSOLE") + ": Type 'help' for a list of commands.");
+        });
+
+        this.server.onMessage((data, raw) => {
+            if (data) {
+                this.handleServerResponse(data);
+            } else {
+                this.println("Server (Raw): " + raw);
+            }
+        });
+
+        this.server.onClose(() => {
+            this.println("--- Connection lost. Reconnecting in 5s... ---");
+            setTimeout(() => this.server.connect(), 5000);
+        });
+
+        this.server.onError((error) => {
+            this.println("--- Connection error. Retrying in 5s... ---");
+        });
     }
 
     registerAndJoin(name) {
         console.log("Terminal: registerAndJoin called with:", name);
-        console.log("Terminal: socket state:", this.socket ? this.socket.readyState : "no socket");
-        if (this.socket.readyState !== WebSocket.OPEN) {
+        console.log("Terminal: server connected:", this.server.isConnected);
+        if (!this.server.isConnected) {
             this.println(this.context.translator.translatedStringForKey("ERROR_NOT_CONNECTED"));
-            console.error("Terminal: Cannot register, socket not open.");
+            console.error("Terminal: Cannot register, server not connected.");
             return;
         }
         this.println(this.context.translator.translatedStringForKey("INITIALIZING_IDENTITY") + name);
-        this.socket.send(JSON.stringify({
-            type: "register",
-            private_uuid: name,
-            entity_type: "seeker"
-        }));
+        this.server.register(name, "seeker");
         this._lastRegisterPrivateUuid = name;
         this._lastRegisterEntityType = "seeker";
         this._joining = true;
@@ -97,20 +124,14 @@ export class Terminal {
 
         // Start polling every 4 seconds
         this.attributesPollInterval = setInterval(() => {
-            if (this.socket.readyState === WebSocket.OPEN && this.privateUuidForAttributes) {
-                this.socket.send(JSON.stringify({
-                    type: "attributes",
-                    private_uuid: this.privateUuidForAttributes
-                }));
+            if (this.server.isConnected && this.privateUuidForAttributes) {
+                this.server.requestAttributes(this.privateUuidForAttributes);
             }
         }, 4000);
 
         // Do an immediate poll
-        if (this.socket.readyState === WebSocket.OPEN) {
-            this.socket.send(JSON.stringify({
-                type: "attributes",
-                private_uuid: this.privateUuidForAttributes
-            }));
+        if (this.server.isConnected) {
+            this.server.requestAttributes(this.privateUuidForAttributes);
         }
     }
 
@@ -143,66 +164,6 @@ export class Terminal {
         if (healsSpan) healsSpan.textContent = attributes.heal_items || 0;
     }
 
-    connect() {
-        if (this.isConnecting || (this.socket && this.socket.readyState === WebSocket.OPEN)) {
-            return;
-        }
-
-        if (this.socket) {
-            // Clean up old socket to prevent multiple listeners or loops
-            this.socket.onclose = null;
-            this.socket.onerror = null;
-            this.socket.onmessage = null;
-            this.socket.onopen = null;
-            this.socket.close();
-        }
-
-        this.isConnecting = true;
-        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-
-        // Get current path and ensure it ends with a slash if not just root
-        let path = window.location.pathname;
-        if (path.endsWith('.html')) {
-            path = path.substring(0, path.lastIndexOf('/'));
-        }
-        if (!path.endsWith('/')) {
-            path += '/';
-        }
-        // Subpath will be like "/flame-steel-death-mask-2/"
-        // We append socket to it
-        const wsUrl = `${protocol}//${window.location.host}${path}socket`;
-
-        this.println(`--- Connecting to ${wsUrl}... ---`);
-        this.socket = new WebSocket(wsUrl);
-
-        this.socket.onopen = () => {
-            this.isConnecting = false;
-            this.println(`--- Connected to server ---`);
-            this.println(this.context.translator.translatedStringForKey("TOGGLE_CONSOLE") + ": Type 'help' for a list of commands.");
-        };
-
-        this.socket.onmessage = (event) => {
-            try {
-                const data = JSON.parse(event.data);
-                this.handleServerResponse(data);
-            } catch (e) {
-                this.println("Server (Raw): " + event.data);
-            }
-        };
-
-        this.socket.onclose = () => {
-            this.isConnecting = false;
-            this.println("--- Connection lost. Reconnecting in 5s... ---");
-            setTimeout(() => this.connect(), 5000);
-        };
-
-        this.socket.onerror = (error) => {
-            this.isConnecting = false;
-            this.println("--- Connection error. Retrying in 5s... ---");
-            this.socket.close();
-        };
-    }
-
 
     handleCommand(user_input) {
         user_input = user_input.trim();
@@ -230,13 +191,13 @@ export class Terminal {
             return;
         }
 
-        if (this.socket.readyState !== WebSocket.OPEN) {
+        if (!this.server.isConnected) {
             this.println("Error: Not connected to server.");
             return;
         }
 
         if (cmd === "health") {
-            this.socket.send(JSON.stringify({ type: "health" }));
+            this.server.send({ type: "health" });
         } else if (cmd === "register") {
             if (parts.length < 3) {
                 this.println("Error: Missing arguments. Usage: register <private_uuid> <type>");
@@ -251,11 +212,7 @@ export class Terminal {
                 return;
             }
 
-            this.socket.send(JSON.stringify({
-                type: "register",
-                private_uuid: privateUuid,
-                entity_type: entityType
-            }));
+            this.server.register(privateUuid, entityType);
             // Store for later use in registration response
             this._lastRegisterPrivateUuid = privateUuid;
             this._lastRegisterEntityType = entityType;
@@ -266,11 +223,7 @@ export class Terminal {
             }
             this.saveMapId(parts[1]);
             this.lastTeleportPrivateUuid = parts[2];
-            this.socket.send(JSON.stringify({
-                type: "map",
-                id: this.lastTeleportMapId,
-                private_uuid: this.lastTeleportPrivateUuid
-            }));
+            this.server.requestMap(this.lastTeleportMapId, this.lastTeleportPrivateUuid);
         } else if (cmd === "teleport") {
             if (parts.length < 5) {
                 this.println("Error: Missing arguments. Usage: teleport <map_id> <x> <y> <private_uuid>");
@@ -280,88 +233,56 @@ export class Terminal {
             this.lastTeleportX = parseInt(parts[2]);
             this.lastTeleportY = parseInt(parts[3]);
             this.lastTeleportPrivateUuid = parts[4];
-            this.socket.send(JSON.stringify({
-                type: "teleport",
-                map_id: this.lastTeleportMapId,
-                x: this.lastTeleportX,
-                y: this.lastTeleportY,
-                private_uuid: this.lastTeleportPrivateUuid
-            }));
-
-
+            this.server.teleport(this.lastTeleportMapId, this.lastTeleportX, this.lastTeleportY, this.lastTeleportPrivateUuid);
         } else if (cmd === "entities") {
             if (parts.length < 3) {
                 this.println("Error: Missing arguments. Usage: entities <map_id> <private_uuid>");
                 return;
             }
-            this.socket.send(JSON.stringify({
-                type: "entities",
-                map_id: parts[1],
-                private_uuid: parts[2]
-            }));
+            this.server.requestEntities(parts[1], parts[2]);
         } else if (cmd === "attributes") {
             if (parts.length < 2) {
                 this.println("Error: Missing private_uuid. Usage: attributes <private_uuid>");
                 return;
             }
-            this.socket.send(JSON.stringify({
-                type: "attributes",
-                private_uuid: parts[1]
-            }));
+            this.server.requestAttributes(parts[1]);
         } else if (cmd === "heal") {
             if (parts.length < 2) {
                 this.println("Error: Missing private_uuid. Usage: heal <private_uuid>");
                 return;
             }
-            this.socket.send(JSON.stringify({
-                type: "heal",
-                private_uuid: parts[1]
-            }));
+            this.server.heal(parts[1]);
         } else if (cmd === "attack") {
             if (parts.length < 3) {
                 this.println("Error: Missing arguments. Usage: attack <target_public_uuid> <attacker_private_uuid>");
                 return;
             }
-            this.socket.send(JSON.stringify({
-                type: "attack",
-                target_public_uuid: parts[1],
-                attacker_private_uuid: parts[2]
-            }));
+            this.server.attack(parts[1], parts[2]);
         } else if (cmd === "unlock") {
             if (parts.length < 3) {
                 this.println("Error: Missing arguments. Usage: unlock <target_public_uuid> <unlocker_private_uuid>");
                 return;
             }
-            this.socket.send(JSON.stringify({
-                type: "unlock",
-                target_public_uuid: parts[1],
-                unlocker_private_uuid: parts[2]
-            }));
+            this.server.unlock(parts[1], parts[2]);
         } else {
             this.println(`Unknown command: '${cmd}'. Type 'help' for available commands.`);
         }
     }
 
     sendTeleport(mapId, x, y, uuid) {
-        if (this.socket.readyState !== WebSocket.OPEN) {
-            this.println("Error: Cannot teleport, socket is closed.");
+        if (!this.server.isConnected) {
+            this.println("Error: Cannot teleport, server disconnected.");
             return;
         }
         this.println(`>>> GUI Teleport to ${x}, ${y}`);
         this.lastTeleportX = x;
         this.lastTeleportY = y;
-        this.socket.send(JSON.stringify({
-            type: "teleport",
-            map_id: mapId,
-            x: x,
-            y: y,
-            private_uuid: uuid
-        }));
+        this.server.teleport(mapId, x, y, uuid);
     }
 
     sendAttack(targetPublicUuid) {
-        if (this.socket.readyState !== WebSocket.OPEN) {
-            this.println("Error: Cannot attack, socket is closed.");
+        if (!this.server.isConnected) {
+            this.println("Error: Cannot attack, server disconnected.");
             return;
         }
         if (!this.lastTeleportPrivateUuid) {
@@ -369,16 +290,12 @@ export class Terminal {
             return;
         }
         this.println(`>>> GUI Attack on ${targetPublicUuid}`);
-        this.socket.send(JSON.stringify({
-            type: "attack",
-            target_public_uuid: targetPublicUuid,
-            attacker_private_uuid: this.lastTeleportPrivateUuid
-        }));
+        this.server.attack(targetPublicUuid, this.lastTeleportPrivateUuid);
     }
 
     sendUnlock(targetPublicUuid) {
-        if (this.socket.readyState !== WebSocket.OPEN) {
-            this.println("Error: Cannot unlock, socket is closed.");
+        if (!this.server.isConnected) {
+            this.println("Error: Cannot unlock, server disconnected.");
             return;
         }
         if (!this.lastTeleportPrivateUuid) {
@@ -386,16 +303,12 @@ export class Terminal {
             return;
         }
         this.println(`>>> GUI Unlock on ${targetPublicUuid}`);
-        this.socket.send(JSON.stringify({
-            type: "unlock",
-            target_public_uuid: targetPublicUuid,
-            unlocker_private_uuid: this.lastTeleportPrivateUuid
-        }));
+        this.server.unlock(targetPublicUuid, this.lastTeleportPrivateUuid);
     }
 
     sendHeal() {
-        if (this.socket.readyState !== WebSocket.OPEN) {
-            this.println("Error: Cannot heal, socket is closed.");
+        if (!this.server.isConnected) {
+            this.println("Error: Cannot heal, server disconnected.");
             return;
         }
         if (!this.lastTeleportPrivateUuid) {
@@ -403,21 +316,14 @@ export class Terminal {
             return;
         }
         this.println(`>>> GUI Heal`);
-        this.socket.send(JSON.stringify({
-            type: "heal",
-            private_uuid: this.lastTeleportPrivateUuid
-        }));
+        this.server.heal(this.lastTeleportPrivateUuid);
     }
 
     sendEntitiesRequest(mapId, privateUuid) {
-        if (this.socket.readyState !== WebSocket.OPEN) {
+        if (!this.server.isConnected) {
             return;
         }
-        this.socket.send(JSON.stringify({
-            type: "entities",
-            map_id: mapId,
-            private_uuid: privateUuid
-        }));
+        this.server.requestEntities(mapId, privateUuid);
     }
 
     syncPlayerPosition() {
@@ -641,11 +547,7 @@ export class Terminal {
             if (this._joining) {
                 const joinMapId = this.lastTeleportMapId || "1";
                 this.println(`Joining world map ${joinMapId}...`);
-                this.socket.send(JSON.stringify({
-                    type: "map",
-                    id: joinMapId,
-                    private_uuid: this._lastRegisterPrivateUuid
-                }));
+                this.server.requestMap(joinMapId, this._lastRegisterPrivateUuid);
                 this.saveMapId(joinMapId);
                 this.lastTeleportPrivateUuid = this._lastRegisterPrivateUuid;
                 this._joining = false;
