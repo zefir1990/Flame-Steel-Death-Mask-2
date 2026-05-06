@@ -1,16 +1,16 @@
 export class SoundPlayer {
     constructor(volume = 1.0, poolSize = 3) {
-        this.volume = volume;
+        this.masterVolume = volume;
         this.poolSize = poolSize;
         this.audioPools = {};
         this.loopInstances = {};
-        this.isMusicEnabled = true;
-        this.isSoundEnabled = true;
+        this.musicVolume = 1.0;
+        this.soundVolume = 1.0;
     }
     createAudioElement(audioPath) {
-        console.log(`SoundPlayer: Creating audio element for ${audioPath} with volume ${this.volume}`);
+        console.log(`SoundPlayer: Creating audio element for ${audioPath} with master volume ${this.masterVolume}`);
         const audio = new Audio(audioPath);
-        audio.volume = this.volume;
+        audio.volume = this.masterVolume;
         audio.addEventListener('ended', () => {
             console.log(`SoundPlayer: Sound ended, returning to pool: ${audioPath}`);
             audio.currentTime = 0;
@@ -30,42 +30,30 @@ export class SoundPlayer {
             }
         }
     }
-    setVolume(volume) {
-        this.volume = volume;
+    setMasterVolume(volume) {
+        this.masterVolume = volume;
+        this.updateAllVolumes();
+    }
+    setMusicVolume(volume) {
+        this.musicVolume = volume;
+        Object.values(this.loopInstances).forEach((audio) => {
+            audio.volume = this.masterVolume * this.musicVolume * (audio._volumeScale || 1.0);
+        });
+    }
+    setSoundVolume(volume) {
+        this.soundVolume = volume;
         Object.values(this.audioPools).forEach((audioPool) => {
             audioPool.forEach((audio) => {
-                audio.volume = volume * (audio._volumeScale || 1.0);
+                audio.volume = this.masterVolume * this.soundVolume * (audio._volumeScale || 1.0);
             });
         });
-        Object.values(this.loopInstances).forEach((audio) => {
-            audio.volume = volume * (audio._volumeScale || 1.0);
-        });
     }
-    setMusicEnabled(enabled) {
-        this.isMusicEnabled = enabled;
-        if (!enabled) {
-            Object.values(this.loopInstances).forEach((audio) => {
-                audio.pause();
-            });
-        } else {
-            Object.values(this.loopInstances).forEach((audio) => {
-                audio.play().catch(e => console.error("SoundPlayer: Failed to resume loop:", e));
-            });
-        }
-    }
-    setSoundEnabled(enabled) {
-        this.isSoundEnabled = enabled;
-        if (!enabled) {
-            Object.values(this.audioPools).forEach((audioPool) => {
-                audioPool.forEach((audio) => {
-                    audio.pause();
-                    audio.currentTime = 0;
-                });
-            });
-        }
+    updateAllVolumes() {
+        this.setMusicVolume(this.musicVolume);
+        this.setSoundVolume(this.soundVolume);
     }
     play(audioPath, volumeScale = 1.0) {
-        if (!this.isSoundEnabled) {
+        if (this.soundVolume <= 0) {
             return;
         }
         let audioPool = this.audioPools[audioPath];
@@ -84,7 +72,7 @@ export class SoundPlayer {
 
         if (audio) {
             audio._volumeScale = volumeScale;
-            audio.volume = this.volume * volumeScale;
+            audio.volume = this.masterVolume * this.soundVolume * volumeScale;
             console.log(`SoundPlayer: Trying to play ${audioPath} at volume ${audio.volume} (scale: ${volumeScale})`);
             audio.currentTime = 0;
             audio.play().catch(e => {
@@ -94,7 +82,7 @@ export class SoundPlayer {
                     console.warn(`SoundPlayer: Autoplay blocked for ${audioPath}. Attempting to create fresh element in gesture...`);
                     const freshAudio = this.createAudioElement(audioPath);
                     freshAudio._volumeScale = volumeScale;
-                    freshAudio.volume = this.volume * volumeScale;
+                    freshAudio.volume = this.masterVolume * this.soundVolume * volumeScale;
                     freshAudio.play().then(() => {
                         console.log(`SoundPlayer: Successfully played fresh element for ${audioPath}`);
                     }).catch(e2 => {
@@ -109,7 +97,7 @@ export class SoundPlayer {
         }
     }
     playAll() {
-        if (!this.isSoundEnabled) return;
+        if (this.soundVolume <= 0) return;
         Object.values(this.audioPools).forEach((audioPool) => {
             if (audioPool.length > 0) {
                 const audio = audioPool.pop();
@@ -139,13 +127,9 @@ export class SoundPlayer {
         }
         const audio = new Audio(audioPath);
         audio._volumeScale = volumeScale;
-        audio.volume = this.volume * volumeScale;
+        audio.volume = this.masterVolume * this.musicVolume * volumeScale;
         audio.loop = true;
         this.loopInstances[audioPath] = audio;
-
-        if (!this.isMusicEnabled) {
-            return;
-        }
 
         const playPromise = audio.play();
         if (playPromise !== undefined) {
@@ -153,9 +137,7 @@ export class SoundPlayer {
                 if (error.name === 'NotAllowedError') {
                     console.warn(`Autoplay blocked for loop: ${audioPath}. Waiting for interaction...`);
                     const onInteraction = () => {
-                        if (this.isMusicEnabled) {
-                            audio.play().catch(e => console.error("Failed to play loop after interaction:", e));
-                        }
+                        audio.play().catch(e => console.error("Failed to play loop after interaction:", e));
                         window.removeEventListener('mousedown', onInteraction);
                         window.removeEventListener('keydown', onInteraction);
                     };

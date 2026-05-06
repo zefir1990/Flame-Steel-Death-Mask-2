@@ -24,27 +24,27 @@ export class UIController {
             optionsOkButton.addEventListener("click", () => this.toggleOptions());
         }
 
-        const musicCheckbox = document.getElementById("options-music-checkbox");
-        const soundCheckbox = document.getElementById("options-sound-checkbox");
+        const musicSlider = document.getElementById("options-music-slider");
+        const soundSlider = document.getElementById("options-sound-slider");
 
-        if (musicCheckbox) {
-            musicCheckbox.checked = this.context.soundPlayer.isMusicEnabled;
-            musicCheckbox.addEventListener("change", (e) => {
-                const enabled = e.target.checked;
-                this.context.soundPlayer.setMusicEnabled(enabled);
+        if (musicSlider) {
+            musicSlider.value = this.context.soundPlayer.musicVolume;
+            musicSlider.addEventListener("input", (e) => {
+                const volume = parseFloat(e.target.value);
+                this.context.soundPlayer.setMusicVolume(volume);
                 const settings = this.context.sceneController.gameSettings;
-                settings.isMusicEnabled = enabled;
+                settings.musicVolume = volume;
                 settings.save();
             });
         }
 
-        if (soundCheckbox) {
-            soundCheckbox.checked = this.context.soundPlayer.isSoundEnabled;
-            soundCheckbox.addEventListener("change", (e) => {
-                const enabled = e.target.checked;
-                this.context.soundPlayer.setSoundEnabled(enabled);
+        if (soundSlider) {
+            soundSlider.value = this.context.soundPlayer.soundVolume;
+            soundSlider.addEventListener("input", (e) => {
+                const volume = parseFloat(e.target.value);
+                this.context.soundPlayer.setSoundVolume(volume);
                 const settings = this.context.sceneController.gameSettings;
-                settings.isSoundEnabled = enabled;
+                settings.soundVolume = volume;
                 settings.save();
             });
         }

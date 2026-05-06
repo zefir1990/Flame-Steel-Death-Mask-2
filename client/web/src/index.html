@@ -143,16 +143,20 @@
       style="border: 2px solid #00ff00; padding: 30px; border-radius: 10px; background: rgba(10, 10, 10, 0.95); box-shadow: 0 0 20px rgba(0, 255, 0, 0.3); text-align: center; min-width: 300px;">
       <h2 id="options-title" style="margin-top: 0; letter-spacing: 2px; text-shadow: 0 0 10px #00ff00;">OPTIONS</h2>
       <div style="display: flex; flex-direction: column; gap: 20px; align-items: flex-start; margin: 30px 0;">
-        <label style="display: flex; align-items: center; gap: 15px; cursor: pointer; width: 100%;">
-          <input id="options-music-checkbox" type="checkbox" checked
-            style="width: 20px; height: 20px; accent-color: #00ff00; cursor: pointer;">
-          <span id="label-options-music">Music</span>
-        </label>
-        <label style="display: flex; align-items: center; gap: 15px; cursor: pointer; width: 100%;">
-          <input id="options-sound-checkbox" type="checkbox" checked
-            style="width: 20px; height: 20px; accent-color: #00ff00; cursor: pointer;">
-          <span id="label-options-sound">Sound</span>
-        </label>
+        <div style="width: 100%;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+            <span id="label-options-music">Music</span>
+          </div>
+          <input id="options-music-slider" type="range" min="0" max="1" step="0.01" value="0.5"
+            style="width: 100%; cursor: pointer; accent-color: #00ff00; background: #000; border: 1px solid #00ff00; height: 10px; border-radius: 5px; -webkit-appearance: none;">
+        </div>
+        <div style="width: 100%;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+            <span id="label-options-sound">Sound</span>
+          </div>
+          <input id="options-sound-slider" type="range" min="0" max="1" step="0.01" value="0.5"
+            style="width: 100%; cursor: pointer; accent-color: #00ff00; background: #000; border: 1px solid #00ff00; height: 10px; border-radius: 5px; -webkit-appearance: none;">
+        </div>
       </div>
       <button id="options-ok"
         style="background: #00ff00; border: none; color: #000; padding: 10px 40px; font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 0 10px rgba(0, 255, 0, 0.4); text-transform: uppercase;">OK</button>
