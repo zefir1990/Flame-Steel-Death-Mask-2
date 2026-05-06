@@ -11,6 +11,10 @@ export class WebSocketsGameServer extends GameServer {
         this.errorCallback = null;
     }
 
+    serverName() {
+        return "Multiplayer";
+    }
+
     connect() {
         if (this.isConnecting || (this.socket && this.socket.readyState === WebSocket.OPEN)) {
             return;

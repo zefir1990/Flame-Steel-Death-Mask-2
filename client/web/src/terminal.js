@@ -66,8 +66,10 @@ export class Terminal {
         this.mapReconstructionTimeout = null;
         this.startTime = performance.now() * 0.001;
         this.environmentModelName = null;
+        this.hasConnectedOnce = false;
 
         this.server = Terminal.createGameServer();
+        this.welcomeMessageShown = false;
         this.setupServerHandlers();
         this.server.connect();
     }
@@ -87,7 +89,9 @@ export class Terminal {
 
     setupServerHandlers() {
         this.server.onOpen((url) => {
-            this.println(`--- Connected to server: ${url} ---`);
+            this.hasConnectedOnce = true;
+            this.println(`--- Connected to ${this.server.serverName()} server (${url}) ---`);
+            this.println(this.context.translator.translatedStringForKey("WELCOME_BACK_MESSAGE"));
             this.println(this.context.translator.translatedStringForKey("TOGGLE_CONSOLE") + ": Type 'help' for a list of commands.");
         });
 
@@ -100,13 +104,28 @@ export class Terminal {
         });
 
         this.server.onClose(() => {
-            this.println("--- Connection lost. Reconnecting in 5s... ---");
-            setTimeout(() => this.server.connect(), 5000);
+            if (!this.hasConnectedOnce && this.server.serverName() === "Multiplayer") {
+                this.switchToSingleplayer();
+            } else {
+                this.println("--- Connection lost. Reconnecting in 5s... ---");
+                setTimeout(() => this.server.connect(), 5000);
+            }
         });
 
         this.server.onError((error) => {
-            this.println("--- Connection error. Retrying in 5s... ---");
+            if (!this.hasConnectedOnce && this.server.serverName() === "Multiplayer") {
+                this.switchToSingleplayer();
+            } else {
+                this.println("--- Connection error. Retrying in 5s... ---");
+            }
         });
+    }
+
+    switchToSingleplayer() {
+        this.println("--- Multiplayer server unreachable. Switching to Singleplayer mode... ---");
+        this.server = new SingleplayerGameServer();
+        this.setupServerHandlers();
+        this.server.connect();
     }
 
     registerAndJoin(name) {
@@ -382,13 +401,19 @@ export class Terminal {
                 await this.context.uiController.fadeOut(500);
 
                 try {
-                    if (data.data.id === "1") {
-
+                    if (!this.welcomeMessageShown) {
+                        this.welcomeMessageShown = true;
                         setTimeout(() => {
                             if (this.context.uiController) {
-                                this.context.uiController.showMessage("WELCOME_BACK_MESSAGE", 2000);
+                                const welcome = this.context.translator.translatedStringForKey("WELCOME_BACK_MESSAGE");
+                                const serverType = this.server.serverName();
+                                this.context.uiController.showMessage(`${welcome}\n\n${serverType}`, 3000);
                             }
                         }, 1000);
+                    }
+
+                    if (data.data.id === "1") {
+                        this.context.uiController.showGUI();
                     }
 
                     this.println("Constructing 3D Scene...");

@@ -9,6 +9,10 @@ export class GameServer {
         throw new Error('Method "connect()" must be implemented.');
     }
 
+    serverName() {
+        throw new Error('Method "serverName()" must be implemented.');
+    }
+
     send(message) {
         throw new Error('Method "send(message)" must be implemented.');
     }

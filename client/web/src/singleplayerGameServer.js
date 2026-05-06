@@ -19,6 +19,39 @@ export class SingleplayerGameServer extends GameServer {
         this.spawnerMaxDelay = 20000;
 
         this._isConnected = false;
+        this.STORAGE_KEY = "singleplayer-game-data";
+        this.loadPersistentData();
+    }
+
+    loadPersistentData() {
+        try {
+            const dataRaw = localStorage.getItem(this.STORAGE_KEY);
+            if (dataRaw) {
+                const data = JSON.parse(dataRaw);
+                if (data.users) {
+                    // Convert plain object back to Map
+                    this.users = new Map(Object.entries(data.users));
+                    console.log("SingleplayerGameServer: Loaded persistent user data.");
+                }
+            }
+        } catch (e) {
+            console.error("SingleplayerGameServer: Failed to load persistent data:", e);
+        }
+    }
+
+    savePersistentData() {
+        try {
+            const data = {
+                users: Object.fromEntries(this.users)
+            };
+            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+            console.error("SingleplayerGameServer: Failed to save persistent data:", e);
+        }
+    }
+
+    serverName() {
+        return "Singleplayer";
     }
 
     connect() {
@@ -94,8 +127,10 @@ export class SingleplayerGameServer extends GameServer {
                 }
             };
             this.users.set(private_uuid, user);
+            this.savePersistentData();
         } else if (entity_type && entity_type !== user.type) {
             user.type = entity_type;
+            this.savePersistentData();
         }
 
         return { type: 'register', public_uuid: user.public_uuid, entity_type: user.type };
@@ -196,6 +231,8 @@ export class SingleplayerGameServer extends GameServer {
         user.attributes.current_health = Math.min(user.attributes.max_health, user.attributes.current_health + healAmount);
         user.attributes.heal_items--;
 
+        this.savePersistentData();
+
         return {
             type: 'heal',
             status: 'OK',
@@ -243,6 +280,8 @@ export class SingleplayerGameServer extends GameServer {
             this.respawnSeeker(targetPrivateUuid);
         }
 
+        this.savePersistentData();
+
         return {
             type: 'attack',
             status: 'OK',
@@ -276,6 +315,7 @@ export class SingleplayerGameServer extends GameServer {
         unlocker.attributes.heal_items += loot.heal_items || 0;
 
         this.removeEntity(targetPrivateUuid);
+        this.savePersistentData();
 
         return { type: 'unlock', status: 'OK', loot };
     }
@@ -451,6 +491,7 @@ export class SingleplayerGameServer extends GameServer {
                     if (damage > 0) {
                         seeker.attributes.current_health = Math.max(0, seeker.attributes.current_health - damage);
                         if (seeker.attributes.current_health <= 0) this.respawnSeeker(seekerPos.private_uuid);
+                        this.savePersistentData();
                     }
                 }
             }
