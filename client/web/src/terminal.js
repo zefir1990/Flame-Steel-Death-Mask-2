@@ -87,12 +87,19 @@ export class Terminal {
         }
     }
 
+    isSingleplayerMode() {
+        return this.server.serverName() === "Singleplayer";
+    }
+
     setupServerHandlers() {
         this.server.onOpen((url) => {
             this.hasConnectedOnce = true;
             this.println(`--- Connected to ${this.server.serverName()} server (${url}) ---`);
             this.println(this.context.translator.translatedStringForKey("WELCOME_BACK_MESSAGE"));
             this.println(this.context.translator.translatedStringForKey("TOGGLE_CONSOLE") + ": Type 'help' for a list of commands.");
+            if (this.isSingleplayerMode() && !this.publicUuid && !this._joining) {
+                this.registerAndJoin(Terminal.defaultSingleplayerName);
+            }
         });
 
         this.server.onMessage((data, raw) => {
@@ -792,3 +799,4 @@ export class Terminal {
         }
     }
 }
+Terminal.defaultSingleplayerName = "DeDeR";

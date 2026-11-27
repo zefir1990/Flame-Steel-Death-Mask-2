@@ -49,7 +49,11 @@ export class UIController {
             });
         }
 
-        this.checkAutoLogin();
+        if (this.context.terminal.isSingleplayerMode()) {
+            this.hideRegistrationOverlay();
+        } else {
+            this.checkAutoLogin();
+        }
 
         const joinButton = document.getElementById("registration-join");
         const nameInput = document.getElementById("registration-name");
