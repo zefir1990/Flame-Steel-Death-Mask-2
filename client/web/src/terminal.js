@@ -132,6 +132,9 @@ export class Terminal {
         this.println("--- Multiplayer server unreachable. Switching to Singleplayer mode... ---");
         this.server = new SingleplayerGameServer();
         this.setupServerHandlers();
+        if (this.context.uiController) {
+            this.context.uiController.showLoadingOverlay();
+        }
         this.server.connect();
     }
 
@@ -402,9 +405,6 @@ export class Terminal {
             }
 
             this.mapReconstructionTimeout = setTimeout(async () => {
-                if (data.data.id === "1") {
-                    this.context.uiController.showGUI();
-                }
                 await this.context.uiController.fadeOut(500);
 
                 try {
@@ -417,10 +417,6 @@ export class Terminal {
                                 this.context.uiController.showMessage(`${welcome}\n\n${serverType}`, 3000);
                             }
                         }, 1000);
-                    }
-
-                    if (data.data.id === "1") {
-                        this.context.uiController.showGUI();
                     }
 
                     this.println("Constructing 3D Scene...");
@@ -568,6 +564,10 @@ export class Terminal {
                     console.error("Terminal: error during map reconstruction:", e);
                     this.println("Error: Failed to reconstruct map scene.");
                 } finally {
+                    if (this.context.uiController) {
+                        this.context.uiController.hideRegistrationOverlay();
+                        this.context.uiController.showGUI();
+                    }
                     await this.context.uiController.fadeIn(500);
                 }
             }, 1000); // 1 second debounce
@@ -576,8 +576,6 @@ export class Terminal {
             this.println(`Registration successful! Your public_uuid is: ${data.public_uuid}`);
             this.publicUuid = data.public_uuid;
             this.entityType = this._lastRegisterEntityType;
-
-            this.context.uiController.showGUI();
 
             // Auto-start attributes polling if we have a private_uuid
 
@@ -594,8 +592,7 @@ export class Terminal {
                 this.lastTeleportPrivateUuid = this._lastRegisterPrivateUuid;
                 this._joining = false;
 
-                // Hide registration overlay
-                if (this.context.uiController) {
+                if (this.context.uiController && !this.isSingleplayerMode()) {
                     this.context.uiController.hideRegistrationOverlay();
                 }
             }
