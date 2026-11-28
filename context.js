@@ -1,4 +1,4 @@
-import { SceneController } from './sceneController.js';
+import { ThreeSceneController } from './threeSceneController.js';
 import { IdleState } from './idleState.js';
 import { GameData } from './gameData.js';
 import { Translator } from './translator.js';
@@ -19,6 +19,9 @@ export class Context {
         this.translator = new Translator();
         this.canvas = document.querySelector("canvas");
         this.soundPlayer = new SoundPlayer(0.7);
+        this.soundPlayer.add("com.demensdeum.flamesteeldeathmask2.step.sound.ogg");
+        this.soundPlayer.add("com.demensdeum.flamesteeldeathmask2.pickup.sound.ogg");
+        this.soundPlayer.add("com.demensdeum.filter-aware.sound.ogg");
         this.debugEnabled = debugEnabled;
         this.gameData = new GameData();
         this.state = new IdleState("Idle State", this);
@@ -26,13 +29,23 @@ export class Context {
             this.raiseCriticalError("1Canvas in NULL!!!!");
         }
         const canvas = this.canvas;
-        const gameSettings = GameSettings.default();
-        this.sceneController = new SceneController(canvas, false, gameSettings, false);
+        const gameSettings = GameSettings.loadOrDefault();
+        this.soundPlayer.setMusicVolume(gameSettings.musicVolume);
+        this.soundPlayer.setSoundVolume(gameSettings.soundVolume);
+        this.sceneController = new ThreeSceneController(canvas, false, gameSettings, false);
         this.terminal = new Terminal(this);
         this.navigationController = new NavigationController(this);
         this.minimapController = new MinimapController(this);
         this.uiController = new UIController(this);
         this.entitiesController = new EntitiesController(this);
+
+        this.sceneController.preloadModels([
+            "com.demensdeum.flame-steel-death-mask-2.filter",
+            "com.demensdeum.flame-steel-death-mask-2.chest",
+            "com.demensdeum.flame-steel-death-mask-2.seeker",
+            "com.demensdeum.flame-steel-death-mask-2.teleport",
+            "com.demensdeum.flame-steel-death-mask-2.grid"
+        ]);
 
 
 
@@ -61,6 +74,7 @@ export class Context {
     }
     step() {
         this.state.step();
+        this.terminal.step();
         this.sceneController.step();
     }
 }

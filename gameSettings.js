@@ -2,16 +2,20 @@ import { Utils } from "./utils.js";
 import { debugPrint } from "./runtime.js";
 export class GameSettings {
     static default() {
-        return new GameSettings(4, 0);
+        return new GameSettings(4, 0, 0.5, 0.5);
     }
     static fromJson(savedGameSettings) {
         const mouseSensitivity = Utils.numberOrConstant(savedGameSettings.mouseSensitivity, 1);
         const frameDelay = Utils.numberOrConstant(savedGameSettings.frameDelay, 0);
-        return new GameSettings(mouseSensitivity, frameDelay);
+        const musicVolume = Utils.numberOrConstant(savedGameSettings.musicVolume, 0.5);
+        const soundVolume = Utils.numberOrConstant(savedGameSettings.soundVolume, 0.5);
+        return new GameSettings(mouseSensitivity, frameDelay, musicVolume, soundVolume);
     }
-    constructor(mouseSensitivity, frameDelay) {
+    constructor(mouseSensitivity, frameDelay, musicVolume, soundVolume) {
         this.mouseSensitivity = mouseSensitivity;
         this.frameDelay = frameDelay;
+        this.musicVolume = musicVolume;
+        this.soundVolume = soundVolume;
     }
     save() {
         const serializedGameSettings = JSON.stringify(this);

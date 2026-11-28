@@ -7,12 +7,53 @@ export class UIController {
 
     init() {
         console.log("UIController: initializing...");
+        this.translateUI();
+
         const toggleButton = document.getElementById("terminal-toggle");
         if (toggleButton) {
             toggleButton.addEventListener("click", () => this.toggleTerminal());
         }
 
-        this.checkAutoLogin();
+        const optionsButton = document.getElementById("options-toggle");
+        if (optionsButton) {
+            optionsButton.addEventListener("click", () => this.toggleOptions());
+        }
+
+        const optionsOkButton = document.getElementById("options-ok");
+        if (optionsOkButton) {
+            optionsOkButton.addEventListener("click", () => this.toggleOptions());
+        }
+
+        const musicSlider = document.getElementById("options-music-slider");
+        const soundSlider = document.getElementById("options-sound-slider");
+
+        if (musicSlider) {
+            musicSlider.value = this.context.soundPlayer.musicVolume;
+            musicSlider.addEventListener("input", (e) => {
+                const volume = parseFloat(e.target.value);
+                this.context.soundPlayer.setMusicVolume(volume);
+                const settings = this.context.sceneController.gameSettings;
+                settings.musicVolume = volume;
+                settings.save();
+            });
+        }
+
+        if (soundSlider) {
+            soundSlider.value = this.context.soundPlayer.soundVolume;
+            soundSlider.addEventListener("input", (e) => {
+                const volume = parseFloat(e.target.value);
+                this.context.soundPlayer.setSoundVolume(volume);
+                const settings = this.context.sceneController.gameSettings;
+                settings.soundVolume = volume;
+                settings.save();
+            });
+        }
+
+        if (this.context.terminal.isSingleplayerMode()) {
+            this.hideRegistrationOverlay();
+        } else {
+            this.checkAutoLogin();
+        }
 
         const joinButton = document.getElementById("registration-join");
         const nameInput = document.getElementById("registration-name");
@@ -24,8 +65,9 @@ export class UIController {
                 if (name) {
                     localStorage.setItem("flame-steel-codename", name);
                     this.context.terminal.registerAndJoin(name);
+                    this.context.soundPlayer.playLoop("com.demensdeum.flamesteeldeathmask2.dungeon.music.ogg", 0.2);
                 } else {
-                    alert("Please enter a codename.");
+                    alert(this.context.translator.translatedStringForKey("ENTER_CODENAME_ALERT"));
                 }
             });
 
@@ -44,6 +86,42 @@ export class UIController {
         });
     }
 
+    translateUI() {
+        const t = (key) => this.context.translator.translatedStringForKey(key);
+
+        const elements = {
+            "registration-title": "REGISTRATION_TITLE",
+            "registration-subtitle": "REGISTRATION_SUBTITLE",
+            "registration-join": "INITIALIZE_BUTTON",
+            "terminal-toggle": "TOGGLE_CONSOLE",
+            "label-layer": "ATTR_LAYER",
+            "label-health": "ATTR_HEALTH",
+            "label-attack": "ATTR_ATTACK",
+            "label-defence": "ATTR_DEFENCE",
+            "label-bits": "ATTR_BITS",
+            "label-heals": "ATTR_HEALS",
+            "nav-heal": "HEAL_BUTTON",
+            "nav-attack": "ATTACK_BUTTON",
+            "nav-unlock": "UNLOCK_BUTTON",
+            "options-title": "OPTIONS_TITLE",
+            "label-options-music": "OPTIONS_MUSIC",
+            "label-options-sound": "OPTIONS_SOUND",
+            "options-ok": "OPTIONS_OK"
+        };
+
+        for (const [id, key] of Object.entries(elements)) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.innerText = t(key);
+            }
+        }
+
+        const nameInput = document.getElementById("registration-name");
+        if (nameInput) {
+            nameInput.placeholder = t("CODENAME_PLACEHOLDER");
+        }
+    }
+
 
     checkAutoLogin() {
         const storedName = localStorage.getItem("flame-steel-codename");
@@ -54,6 +132,7 @@ export class UIController {
             }
             console.log("UIController: Auto-login with:", storedName);
             this.context.terminal.registerAndJoin(storedName);
+            this.context.soundPlayer.playLoop("com.demensdeum.flamesteeldeathmask2.dungeon.music.ogg", 0.2);
         }
     }
 
@@ -77,7 +156,21 @@ export class UIController {
         }
     }
 
+    toggleOptions() {
+        const optionsOverlay = document.getElementById("options-overlay");
+        if (optionsOverlay) {
+            const isVisible = optionsOverlay.style.display === "flex";
+            optionsOverlay.style.display = isVisible ? "none" : "flex";
+        }
+    }
+
     showMessage(text, duration = 4000) {
+        // Translation check
+        const translatedText = this.context.translator.translatedStringForKey(text);
+        if (!translatedText.startsWith("No key:")) {
+            text = translatedText;
+        }
+
         const overlay = document.getElementById("game-message-overlay");
         const textEl = document.getElementById("game-message-text");
         if (overlay && textEl) {
@@ -139,7 +232,8 @@ export class UIController {
             "attributes-container",
             "navigation-controls",
             "action-controls",
-            "terminal-toggle"
+            "terminal-toggle",
+            "options-toggle"
         ];
         elements.forEach(id => {
             const el = document.getElementById(id);
@@ -200,6 +294,27 @@ export class UIController {
         // Remove after animation finishes
         setTimeout(() => {
             gainEl.remove();
+        }, 1500);
+    }
+
+    showMiss(color = "#ffffff") {
+        const missEl = document.createElement("div");
+        missEl.className = "damage-number";
+        missEl.innerText = this.context.translator.translatedStringForKey("MISS_LABEL");
+        missEl.style.color = color;
+        missEl.style.textShadow = `0 0 10px #000, 0 0 20px ${color}`;
+
+        // Random slight jitter in position to avoid overlap
+        const jitterX = (Math.random() - 0.5) * 100;
+        const jitterY = (Math.random() - 0.5) * 50;
+        missEl.style.marginLeft = `${jitterX}px`;
+        missEl.style.marginTop = `${jitterY}px`;
+
+        document.body.appendChild(missEl);
+
+        // Remove after animation finishes
+        setTimeout(() => {
+            missEl.remove();
         }, 1500);
     }
 }

@@ -1,7 +1,9 @@
 import { localizedStrings } from "./localizedStrings.js";
 export class Translator {
     constructor() {
-        this.locale = "en";
+        const userLanguage = navigator.language || navigator.userLanguage;
+        this.locale = userLanguage.startsWith("ru") ? "ru" : "en";
+        console.log(`Translator: detected locale: ${this.locale} (from: ${userLanguage})`);
     }
     translatedStringForKey(key) {
         if (!(this.locale in localizedStrings)) {
