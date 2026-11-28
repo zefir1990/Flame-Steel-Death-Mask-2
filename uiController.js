@@ -2,6 +2,7 @@ export class UIController {
     constructor(context) {
         this.context = context;
         this.terminalVisible = false;
+        this.gameUIInitialized = false;
         this.init();
     }
 
@@ -50,8 +51,9 @@ export class UIController {
         }
 
         if (this.context.terminal.isSingleplayerMode()) {
-            this.hideRegistrationOverlay();
+            this.showLoadingOverlay();
         } else {
+            this.showRegistrationOverlay();
             this.checkAutoLogin();
         }
 
@@ -93,6 +95,8 @@ export class UIController {
             "registration-title": "REGISTRATION_TITLE",
             "registration-subtitle": "REGISTRATION_SUBTITLE",
             "registration-join": "INITIALIZE_BUTTON",
+            "registration-loading-title": "LOADING_TITLE",
+            "registration-loading-subtitle": "LOADING_SUBTITLE",
             "terminal-toggle": "TOGGLE_CONSOLE",
             "label-layer": "ATTR_LAYER",
             "label-health": "ATTR_HEALTH",
@@ -136,6 +140,37 @@ export class UIController {
         }
     }
 
+    showRegistrationOverlay() {
+        this.setRegistrationOverlayMode(true);
+    }
+
+    showLoadingOverlay() {
+        this.setRegistrationOverlayMode(false);
+    }
+
+    setRegistrationOverlayMode(showForm) {
+        const overlay = document.getElementById("registration-overlay");
+        const form = document.getElementById("registration-form");
+        const loading = document.getElementById("registration-loading");
+        const nameInput = document.getElementById("registration-name");
+        const joinButton = document.getElementById("registration-join");
+        if (overlay) {
+            overlay.style.display = "flex";
+        }
+        if (form) {
+            form.style.display = showForm ? "flex" : "none";
+        }
+        if (loading) {
+            loading.style.display = showForm ? "none" : "flex";
+        }
+        if (nameInput) {
+            nameInput.disabled = !showForm;
+        }
+        if (joinButton) {
+            joinButton.disabled = !showForm;
+        }
+    }
+
     hideRegistrationOverlay() {
         const overlay = document.getElementById("registration-overlay");
         if (overlay) {
@@ -144,6 +179,9 @@ export class UIController {
     }
 
     toggleTerminal() {
+        if (!this.gameUIInitialized) {
+            return;
+        }
         const terminal = document.getElementById("terminal");
         const minimap = document.getElementById("minimap-container");
         if (terminal) {
@@ -157,6 +195,9 @@ export class UIController {
     }
 
     toggleOptions() {
+        if (!this.gameUIInitialized) {
+            return;
+        }
         const optionsOverlay = document.getElementById("options-overlay");
         if (optionsOverlay) {
             const isVisible = optionsOverlay.style.display === "flex";
@@ -227,6 +268,7 @@ export class UIController {
 
     showGUI() {
         console.log("UIController: showGUI called");
+        this.gameUIInitialized = true;
         const elements = [
             "minimap-container",
             "attributes-container",
